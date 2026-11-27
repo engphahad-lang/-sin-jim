@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سين جيم</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="indiv.css">
+</head>
+<body>
+  <header class="top">
+    <h1>سين جيم</h1>
+    <div class="top-btns">
+      <button id="btnReset" class="ghost">لعبة جديدة</button>
+    </div>
+  </header>
+
+  <p id="roomTag" class="room-tag"></p>
+
+  <nav class="modes">
+    <button id="modeTeam" class="on">مسابقة الفرق</button>
+    <button id="modeIndiv">مسابقة فردية (8+ لاعبين)</button>
+  </nav>
+
+  <!-- شاشة اختيار الفئات -->
+  <section id="pickScreen" class="screen">
+    <div class="names">
+      <label>الفريق الأول <input id="t1" maxlength="20"></label>
+      <label>الفريق الثاني <input id="t2" maxlength="20"></label>
+    </div>
+    <p id="pickStatus" class="status"></p>
+    <div id="catGrid" class="cat-grid"></div>
+    <div class="pick-actions">
+      <button id="undoPick" class="ghost">تراجع</button>
+      <button id="startBtn" class="primary" disabled>ابدأ اللعب</button>
+      <button id="clearHistory" class="ghost small">مسح سجل الأسئلة</button>
+    </div>
+  </section>
+
+  <!-- شاشة اللعب -->
+  <section id="gameScreen" class="screen hidden">
+    <section id="scores" class="scores"></section>
+    <p id="status" class="status"></p>
+    <main class="board-wrap">
+      <div id="board" class="board"></div>
+    </main>
+  </section>
+
+  <p class="hint">التحكم بالريموت أو الكيبورد: الأسهم للتنقل، Enter للاختيار، Space للمؤقت، 1 / 2 صح، 3 / 4 غلط، 0 لا أحد، Esc للإغلاق</p>
+
+  <!-- شاشة المسابقة الفردية -->
+  <section id="indivScreen" class="screen"></section>
+
+  <!-- نافذة السؤال -->
+  <div id="qModal" class="overlay hidden">
+    <div class="card q-card">
+      <div class="q-head">
+        <span id="qCat" class="q-cat"></span>
+        <span id="qPts" class="q-pts"></span>
+      </div>
+      <div class="timer-row">
+        <button id="toggleTimer" class="ghost small">⏸</button>
+        <span id="qTimer" class="timer">30</span>
+      </div>
+      <img id="qImg" class="qimg hidden" alt="">
+      <p id="qText" class="qtext"></p>
+      <p id="qAnswer" class="qanswer hidden"></p>
+      <button id="revealBtn" class="primary">اظهر الإجابة</button>
+      <div id="awardBox" class="award hidden"></div>
+      <button id="closeQ" class="ghost small">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- شاشة الدخول (كود الغرفة) -->
+  <div id="join" class="overlay hidden">
+    <div class="card">
+      <h2>سين جيم</h2>
+      <p class="ind-sub">اكتب كود الغرفة. الجوال يفتح الغرفة للتحكم، والتلفزيون يفتح نفس الكود للعرض.</p>
+      <input id="joinCode" class="join-code" maxlength="8" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
+      <div class="join-btns">
+        <button id="joinNew" class="ghost">كود جديد</button>
+      </div>
+      <div class="join-btns">
+        <button id="joinPhone" class="primary">جوال (تحكم)</button>
+        <button id="joinTv" class="ghost">تلفزيون (عرض)</button>
+      </div>
+      <p id="joinMsg" class="warn"></p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

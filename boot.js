@@ -1,0 +1,199 @@
+(function () {
+  "use strict";
+
+  const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
+  const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
+
+  const $ = (s) => document.querySelector(s);
+  const params = new URLSearchParams(location.search);
+  const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const view = params.get("view") === "tv" ? "tv" : "ctrl";
+  window.SINJIM_VIEW = view;
+
+  // ---------- شاشة الدخول ----------
+  function normCode() {
+    return $("#joinCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+  function go(c, v) {
+    location.href = location.pathname + "?room=" + encodeURIComponent(c) + (v === "tv" ? "&view=tv" : "");
+  }
+  function showJoin(msg) {
+    $("#join").classList.remove("hidden");
+    $("#joinMsg").textContent = msg || "";
+    $("#joinCode").value = code;
+  }
+  $("#joinNew").addEventListener("click", () => {
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let c = "";
+    for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+    $("#joinCode").value = c;
+  });
+  $("#joinPhone").addEventListener("click", () => {
+    const c = normCode();
+    if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
+    go(c, "ctrl");
+  });
+  $("#joinTv").addEventListener("click", () => {
+    const c = normCode();
+    if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
+    go(c, "tv");
+  });
+
+  if (!code) { showJoin(); return; }
+
+  // ---------- تحميل ملف السكربت ----------
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("ما قدر يحمّل " + src));
+      document.body.appendChild(s);
+    });
+  }
+
+  // ---------- الاتصال بـ Supabase ----------
+  async function connect() {
+    const cfg = window.SUPABASE_CONFIG || {};
+    if (!cfg.url || !cfg.key || cfg.key.indexOf("PASTE") === 0) {
+      throw new Error("لازم تحط رابط ومفتاح Supabase في config.js");
+    }
+    const sb = window.supabase.createClient(cfg.url, cfg.key);
+
+    // الغرفة
+    const roomRes = await sb.from("rooms").select("data").eq("code", code);
+    if (roomRes.error) throw roomRes.error;
+    let row = roomRes.data && roomRes.data[0];
+    if (!row) {
+      if (view === "tv") throw new Error("ما فيه غرفة بهذا الكود. افتح الجوال أولاً وأنشئ الغرفة.");
+      const ins = await sb.from("rooms").insert({ code: code, data: {} });
+      if (ins.error) throw ins.error;
+      row = { data: {} };
+    }
+
+    // الفئات والأسئلة والسجل
+    const [catRes, qRes, usedRes] = await Promise.all([
+      sb.from("categories").select("name,sort_order").order("sort_order"),
+      sb.from("questions").select("id,category,points,question,answer,image_url"),
+      sb.from("used_questions").select("question_id,questions(category,points,question)")
+    ]);
+    if (qRes.error) throw qRes.error;
+    if (catRes.error) throw catRes.error;
+    if (usedRes.error) throw usedRes.error;
+
+    const idByKey = {};
+    window.QUESTIONS = (qRes.data || []).map((q) => {
+      idByKey[q.category + "|" + q.points + "|" + q.question] = q.id;
+      return {
+        category: q.category,
+        points: q.points,
+        question: q.question,
+        answer: q.answer,
+        image: q.image_url || undefined
+      };
+    });
+    window.CATEGORIES = (catRes.data || []).map((c) => c.name);
+    const history = (usedRes.data || [])
+      .filter((r) => r.questions)
+      .map((r) => r.questions.category + "|" + r.questions.points + "|" + r.questions.question);
+
+    // ---------- مخزن محلي مرتبط بالسيرفر ----------
+    const cache = Object.assign({}, row.data || {});
+    cache[HISTORY_KEY] = JSON.stringify(history);
+    let lastPushed = JSON.stringify(row.data || {});
+    const knownUsed = new Set(history);
+    let pushTimer = null;
+
+    function roomPayload() {
+      const out = {};
+      ROOM_KEYS.forEach((k) => { if (cache[k] != null) out[k] = cache[k]; });
+      return out;
+    }
+
+    async function push() {
+      if (view === "tv") return;               // التلفزيون يعرض فقط
+      const payload = roomPayload();
+      const s = JSON.stringify(payload);
+      if (s === lastPushed) return;
+      lastPushed = s;
+      const r = await sb.from("rooms")
+        .update({ data: payload, updated_at: new Date().toISOString() })
+        .eq("code", code);
+      if (r.error) console.error("حفظ الغرفة فشل:", r.error);
+    }
+    function schedulePush() {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(push, 250);
+    }
+
+    async function flushHistory() {
+      if (view === "tv") return;
+      const list = JSON.parse(cache[HISTORY_KEY] || "[]");
+      if (list.length === 0 && knownUsed.size > 0) {
+        knownUsed.clear();
+        const d = await sb.from("used_questions").delete().gt("question_id", 0);
+        if (d.error) console.error("مسح السجل فشل:", d.error);
+        return;
+      }
+      const rows = [];
+      list.forEach((k) => {
+        if (knownUsed.has(k)) return;
+        knownUsed.add(k);
+        if (idByKey[k]) rows.push({ question_id: idByKey[k] });
+      });
+      if (rows.length) {
+        const u = await sb.from("used_questions").upsert(rows, { onConflict: "question_id", ignoreDuplicates: true });
+        if (u.error) console.error("حفظ السجل فشل:", u.error);
+      }
+    }
+
+    window.SinjimStore = {
+      getItem(k) {
+        return Object.prototype.hasOwnProperty.call(cache, k) ? cache[k] : null;
+      },
+      setItem(k, v) {
+        cache[k] = String(v);
+        if (k === HISTORY_KEY) { flushHistory(); return; }
+        if (ROOM_KEYS.indexOf(k) !== -1) schedulePush();
+      },
+      removeItem(k) {
+        delete cache[k];
+        if (ROOM_KEYS.indexOf(k) !== -1) schedulePush();
+      }
+    };
+
+    // ---------- التحديث المباشر من الأجهزة الثانية ----------
+    function applyRemote(incoming) {
+      const s = JSON.stringify(incoming);
+      if (s === lastPushed) return;            // هذا صدى لتحديث أرسلته أنا
+      lastPushed = s;
+      ROOM_KEYS.forEach((k) => {
+        if (Object.prototype.hasOwnProperty.call(incoming, k)) cache[k] = incoming[k];
+        else delete cache[k];
+      });
+      if (typeof window.onRemoteUpdate === "function") window.onRemoteUpdate();
+    }
+    sb.channel("room-" + code)
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "rooms", filter: "code=eq." + code },
+        (payload) => applyRemote((payload.new && payload.new.data) || {}))
+      .subscribe();
+
+    // ---------- تجهيز الشاشة ----------
+    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : " · جوال");
+    if (view === "tv") document.body.classList.add("tv");
+    document.addEventListener("keydown", (e) => {
+      if (view === "tv") e.stopImmediatePropagation();
+    }, true);
+
+    // نحمّل الألعاب بعد ما تجهز البيانات
+    lastPushed = JSON.stringify(roomPayload());
+    await loadScript("game.js");
+    await loadScript("indiv.js");
+  }
+
+  connect().catch((err) => {
+    console.error(err);
+    showJoin(err.message || "صار خطأ بالاتصال");
+  });
+})();
