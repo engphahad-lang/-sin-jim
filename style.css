@@ -360,18 +360,22 @@ button.none { background: #555a88; }
   .hdr { border-radius: 10px; }
 }
 
-/* الهاتف أفقي: مساحة أقل للنقاط والعنوان عشان اللوحة تظهر كاملة */
+/* الهاتف أفقي: نخفي كل شي ما هو ضروري عشان تبان اللوحة كاملة */
 @media (orientation: landscape) and (max-height: 520px) {
-  body { padding-block: 4px; }
-  .top { padding: 4px 10px; }
-  .top h1 { font-size: 18px; }
-  .room-tag { margin: 2px 0 0; }
-  .modes { margin-top: 2px; }
-  .scores { margin: 4px 0 2px; }
-  .team { padding: 4px 8px; }
-  .score { font-size: 22px; }
-  .adj button { width: 28px; height: 24px; font-size: 14px; }
-  .status { margin: 0 0 2px; }
-  .board { gap: 4px; }
-  .end-box { padding: 8px; gap: 6px; }
+  body { padding-block: 2px; }
+  .top, .room-tag, .hint { display: none !important; }
+  body:has(#gameScreen:not(.hidden)) .modes { display: none !important; }
+  #gameScreen { gap: 4px; }
+  .scores { margin: 2px 0 0; gap: 6px; }
+  .team { padding: 2px 6px; }
+  .tname { font-size: 13px; }
+  .score { font-size: 18px; }
+  .adj { gap: 4px; }
+  .adj button { width: 30px; height: 22px; font-size: 13px; }
+  .status { margin: 0; font-size: 13px; min-height: 0; }
+  .board-wrap { min-height: 0; }
+  .board { gap: 3px; }
+  .hdr { font-size: 11px; padding: 2px; }
+  .cell { font-size: 15px; }
+  .end-box { padding: 6px; gap: 4px; }
 }
