@@ -59,7 +59,9 @@
       qids: [],        // أسئلة المسابقة بالترتيب (تزيد إذا صار تعادل)
       idx: 0,
       tieIdx: null,    // فهارس المتعادلين أثناء سؤال الحسم
-      winner: null,    // -1 = لا أحد، أو فهرس اللاعب
+      winners: [],     // فهارس اللاعبين اللي جاوبوا صح في السؤال الحالي
+      gid: null,       // رقم المسابقة (يفرّق إجابات المسابقات بنفس الغرفة)
+      qs: [],          // لكل سؤال: الخيارات وفهرس الجواب الصحيح ونص السؤال
       unresolved: false
     };
   }
@@ -92,6 +94,76 @@
   }
   function currentQ() {
     return byId[state.qids[state.idx]];
+  }
+
+  // ---------- الخيارات والإجابات من الجوال ----------
+  const DB = () => window.SinjimDB;
+  const ROOM = () => window.SINJIM_CODE;
+  let answerRows = [];      // إجابات السؤال الحالي: [{ player, choice }]
+  let qrScriptAdded = false;
+
+  // 3 خيارات خاطئة من إجابات نفس الفئة (ثم من باقي الفئات)، والجواب الصحيح بمكان عشوائي
+  function makeOpts(q) {
+    const sameCat = shuffle(bank.filter((b) => b.category === q.category && b.answer !== q.answer).map((b) => b.answer));
+    const rest = shuffle(bank.filter((b) => b.category !== q.category && b.answer !== q.answer).map((b) => b.answer));
+    const picks = [];
+    for (const a of [...sameCat, ...rest]) {
+      if (picks.length === 3) break;
+      if (a !== q.answer && !picks.includes(a)) picks.push(a);
+    }
+    const opts = shuffle([q.answer, ...picks]);
+    return { opts, ci: opts.indexOf(q.answer), q: q.question, c: q.category, p: q.points };
+  }
+  function qsFor(i) {
+    state.qs = state.qs || [];
+    if (!state.qs[i] && byId[state.qids[i]]) {
+      state.qs[i] = makeOpts(byId[state.qids[i]]);
+      save();
+    }
+    return state.qs[i];
+  }
+  function answerKey() { return state.gid + "|" + state.idx; }
+  async function refreshAnswers() {
+    const db = DB();
+    if (!db || !ROOM() || state.step === "setup" || state.step === "done") return;
+    const r = await db.from("answers").select("player,choice").eq("room", ROOM()).eq("qkey", answerKey());
+    if (!r.error) answerRows = r.data || [];
+  }
+  function updateCounts() {
+    document.querySelectorAll("[data-cnt]").forEach((el) => {
+      const c = +el.dataset.cnt;
+      el.textContent = answerRows.filter((r) => r.choice === c).length;
+    });
+    const t = $("#iAnsTotal");
+    if (t) t.textContent = answerRows.length;
+  }
+  function drawQR() {
+    const box = $("#iQR");
+    if (!box || !ROOM()) return;
+    const url = location.origin + location.pathname + "?room=" + ROOM() + "&view=player";
+    if (!window.QRCode) {
+      if (!qrScriptAdded) {
+        qrScriptAdded = true;
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.onload = () => { qrScriptAdded = false; drawQR(); };
+        document.body.appendChild(s);
+      }
+      return;
+    }
+    if (box.dataset.url === url) return;
+    box.dataset.url = url;
+    box.innerHTML = "";
+    new window.QRCode(box, { text: url, width: 150, height: 150, correctLevel: window.QRCode.CorrectLevel.M });
+  }
+  function listenAnswers() {
+    const db = DB();
+    if (!db || !ROOM()) return;
+    db.channel("ans-" + ROOM())
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "answers", filter: "room=eq." + ROOM() },
+        () => { refreshAnswers().then(updateCounts); })
+      .subscribe();
   }
 
   // ---------- المؤقت ----------
@@ -131,41 +203,49 @@
     const pool = shuffle(availableQuestions());
     const n = Math.min(state.rounds, pool.length);
     const qids = pool.slice(0, n).map((q) => q.id);
+    const qs = qids.map((id) => makeOpts(byId[id]));
     markUsed(qids);
     state = {
       ...state,
       step: "ask",
       players,
       qids,
+      qs,
+      gid: String(Date.now()),
       idx: 0,
       tieIdx: null,
-      winner: null,
+      winners: [],
       unresolved: false
     };
+    answerRows = [];
     save();
     startTimer();
     render();
   }
 
-  function reveal() {
+  // يكشف الجواب ويعطي النقطة لكل من اختار الخيار الصح (من المتعادلين إذا كان سؤال حسم)
+  async function reveal() {
     stopTimer();
-    state.step = "pick";
-    save();
-    render();
-  }
-
-  function award(i) {
-    if (i >= 0) state.players[i].score += currentQ().points;
-    state.winner = i;
+    await refreshAnswers();
+    const elig = eligibleList();
+    const ci = qsFor(state.idx).ci;
+    const pts = currentQ().points;
+    const win = [];
+    answerRows.forEach((r) => {
+      const i = state.players.findIndex((p) => p.name === r.player);
+      if (i >= 0 && r.choice === ci && elig.includes(i) && !win.includes(i)) win.push(i);
+    });
+    win.forEach((i) => { state.players[i].score += pts; });
+    state.winners = win;
     state.step = "next";
-    stopTimer();
     save();
     render();
   }
 
   function next() {
-    state.winner = null;
+    state.winners = [];
     state.idx += 1;
+    answerRows = [];
     if (state.idx < state.qids.length) {
       state.step = "ask";
       save();
@@ -186,6 +266,7 @@
       if (pool.length) {
         markUsed([pool[0].id]);
         state.qids.push(pool[0].id);      // idx يشير الآن للسؤال الجديد
+        state.qs.push(makeOpts(pool[0]));
         state.tieIdx = tied;
         state.step = "ask";
         save();
@@ -264,31 +345,30 @@
 
   function renderPlay() {
     const q = currentQ();
-    const elig = eligibleList();
+    const qs = qsFor(state.idx);
     const sb = state.players.map((p, i) => `
       <div class="ip-score ${state.tieIdx && !state.tieIdx.includes(i) ? "dim" : ""}">
         <span>${esc(p.name)}</span><b>${p.score}</b>
       </div>`).join("");
 
+    const showAnswer = state.step !== "ask";
+    const opts = qs.opts.map((o, k) => `
+      <div class="opt ${showAnswer && k === qs.ci ? "ok" : ""}">
+        <span class="opt-l">${"ABCD"[k]}</span>
+        <span class="opt-t">${esc(o)}</span>
+        <b class="opt-c" data-cnt="${k}">0</b>
+      </div>`).join("");
+
     let body = "";
     if (state.step === "ask") {
       body = `<button class="primary" data-act="reveal" id="iReveal">اظهر الإجابة</button>`;
-    } else if (state.step === "pick") {
-      body = `
-        <div class="qanswer">${esc(q.answer)}</div>
-        <p class="pick-q">مين جاوب صح؟ (اضغط الاسم، أو الرقم بالكيبورد)</p>
-        <div class="pick-grid">
-          ${elig.map((i, k) => `<button class="ok pl" data-act="win" data-i="${i}">${k + 1}. ${esc(state.players[i].name)}</button>`).join("")}
-          <button class="none" data-act="win" data-i="-1">لا أحد</button>
-        </div>`;
     } else if (state.step === "next") {
-      const w = state.winner;
-      const line = w >= 0
-        ? `${esc(state.players[w].name)} <span class="gain">+${q.points}</span>`
+      const w = state.winners || [];
+      const line = w.length
+        ? w.map((i) => `${esc(state.players[i].name)} <span class="gain">+${q.points}</span>`).join("، ")
         : "ما أحد جاوب صح";
       const last = state.idx + 1 >= state.qids.length;
       body = `
-        <div class="qanswer">${esc(q.answer)}</div>
         <p class="result">${line}</p>
         <button class="primary" data-act="next" id="iNext">${last ? "عرض النتيجة" : "السؤال التالي"}</button>`;
     }
@@ -296,6 +376,16 @@
     const head = state.tieIdx
       ? `<p class="tie-note">سؤال حسم — بين المتعادلين فقط</p>`
       : "";
+
+    const qr = state.step === "ask" ? `
+      <div class="ans-box">
+        <div id="iQR" class="qr"></div>
+        <div class="ans-info">
+          <p>امسحوا الكود بالجوال وجاوبوا</p>
+          <b class="ans-code">${esc(ROOM() || "")}</b>
+          <p>أجاب <span id="iAnsTotal">${answerRows.length}</span> من ${state.players.length}</p>
+        </div>
+      </div>` : "";
 
     return `
       <div class="ind-play">
@@ -312,6 +402,8 @@
             <span id="iTimer" class="timer">${timerLeft}</span>
           </div>` : ""}
         <p class="qtext">${esc(q.question)}</p>
+        <div class="opt-list">${opts}</div>
+        ${qr}
         ${body}
       </div>`;
   }
@@ -349,8 +441,11 @@
     if (state.step === "setup") updateSetupUI();
     if (state.step === "ask") { const b = $("#iReveal"); if (b) b.focus(); }
     if (state.step === "next") { const b = $("#iNext"); if (b) b.focus(); }
-    if (state.step === "pick") { const b = root.querySelector(".pl, .none"); if (b) b.focus(); }
     drawTimer();
+    if (state.step !== "setup" && state.step !== "done") {
+      refreshAnswers().then(updateCounts);
+      drawQR();
+    }
   }
 
   // ---------- تبديل الوضع ----------
@@ -388,7 +483,6 @@
       }
     } else if (act === "start") startGame();
     else if (act === "reveal") reveal();
-    else if (act === "win") award(+b.dataset.i);
     else if (act === "next") next();
     else if (act === "timer") toggleTimer();
     else if (act === "again") backToSetup();
@@ -423,14 +517,6 @@
     const k = e.key;
     if (k === " " && state.step === "ask") { e.preventDefault(); toggleTimer(); return; }
 
-    if (state.step === "pick" && /^[0-9]$/.test(k)) {
-      const n = Number(k);
-      if (n === 0) { e.preventDefault(); award(-1); return; }
-      const elig = eligibleList();
-      if (n <= elig.length) { e.preventDefault(); award(elig[n - 1]); }
-      return;
-    }
-
     if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(k)) {
       const items = [...root.querySelectorAll("button:not([disabled])")];
       if (!items.length) return;
@@ -457,5 +543,6 @@
 
   let initialMode = "team";
   try { initialMode = SinjimStore.getItem(MODE_KEY) === "indiv" ? "indiv" : "team"; } catch (e) {}
+  listenAnswers();
   setMode(initialMode);
 })();

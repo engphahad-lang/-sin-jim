@@ -7,7 +7,7 @@
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const view = params.get("view") === "tv" ? "tv" : "ctrl";
+  const view = params.get("view") === "tv" ? "tv" : (params.get("view") === "player" ? "player" : "ctrl");
   window.SINJIM_VIEW = view;
 
   // ---------- شاشة الدخول ----------
@@ -65,7 +65,7 @@
     if (roomRes.error) throw roomRes.error;
     let row = roomRes.data && roomRes.data[0];
     if (!row) {
-      if (view === "tv") throw new Error("ما فيه غرفة بهذا الكود. افتح الجوال أولاً وأنشئ الغرفة.");
+      if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. افتح الجوال أولاً وأنشئ الغرفة.");
       const ins = await sb.from("rooms").insert({ code: code, data: {} });
       if (ins.error) throw ins.error;
       row = { data: {} };
@@ -111,7 +111,7 @@
     }
 
     async function push() {
-      if (view === "tv") return;               // التلفزيون يعرض فقط
+      if (view !== "ctrl") return;             // التلفزيون واللاعبين يعرضون فقط
       const payload = roomPayload();
       const s = JSON.stringify(payload);
       if (s === lastPushed) return;
@@ -127,7 +127,7 @@
     }
 
     async function flushHistory() {
-      if (view === "tv") return;
+      if (view !== "ctrl") return;
       const list = JSON.parse(cache[HISTORY_KEY] || "[]");
       if (list.length === 0 && knownUsed.size > 0) {
         knownUsed.clear();
@@ -162,6 +162,9 @@
       }
     };
 
+    window.SinjimDB = sb;            // نفس الاتصال، يستخدمه جوال اللاعب والحكم للإجابات
+    window.SINJIM_CODE = code;
+
     // ---------- التحديث المباشر من الأجهزة الثانية ----------
     function applyRemote(incoming) {
       const s = JSON.stringify(incoming);
@@ -180,7 +183,7 @@
       .subscribe();
 
     // ---------- تجهيز الشاشة ----------
-    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : " · جوال");
+    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : (view === "player" ? " · لاعب" : " · جوال"));
     if (view === "tv") document.body.classList.add("tv");
     document.addEventListener("keydown", (e) => {
       if (view === "tv") e.stopImmediatePropagation();
@@ -188,6 +191,7 @@
 
     // نحمّل الألعاب بعد ما تجهز البيانات
     lastPushed = JSON.stringify(roomPayload());
+    if (view === "player") { await loadScript("player.js"); return; }
     await loadScript("game.js");
     await loadScript("indiv.js");
   }
