@@ -240,6 +240,7 @@ button.pl:focus-visible, button.none:focus-visible { outline-color: #fff; }
 /* التلفزيون: عرض فقط بدون أزرار */
 body.tv * { pointer-events: none !important; }
 body.tv .modes,
+body.tv .end-btns,
 body.tv #btnReset,
 body.tv .hint,
 body.tv .names,
@@ -261,3 +262,26 @@ body.tv #iRounds,
 body.tv .ind-field,
 body.tv .ind-setup .ip-list { display: none !important; }
 body.tv .cat-grid .cat:not(.picked) { opacity: .6; }
+
+/* ---------- نهاية المسابقة (فرق) ---------- */
+.end-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  padding: 16px;
+  margin: 8px 0;
+  box-shadow: 0 0 18px rgba(255, 209, 102, .3);
+}
+.end-box h2 {
+  margin: 0;
+  text-align: center;
+  color: var(--gold);
+  font-size: clamp(24px, 4.5vw, 44px);
+  font-weight: 900;
+}
+.end-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.end-btns button { min-width: 140px; font-size: 16px; }

@@ -336,6 +336,7 @@
         ${state.unresolved ? `<p class="warn">بقى تعادل بدون حسم — ما توفرت أسئلة إضافية</p>` : ""}
         <div class="ranks">${rows}</div>
         <button class="primary" data-act="again">مسابقة فردية جديدة</button>
+        <button class="ghost" data-act="exit">خروج</button>
       </div>`;
   }
 
@@ -391,6 +392,7 @@
     else if (act === "next") next();
     else if (act === "timer") toggleTimer();
     else if (act === "again") backToSetup();
+    else if (act === "exit") location.href = location.pathname;
   });
 
   root.addEventListener("input", (e) => {

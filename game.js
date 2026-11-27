@@ -194,13 +194,18 @@
     const el = $("#status");
     const total = Object.keys(state.cells).length;
     const left = total - state.opened.length;
+    const endBox = $("#endBox");
     if (left === 0) {
       const [a, b] = state.teams;
-      el.textContent = a.score === b.score
+      const title = a.score === b.score
         ? "انتهت اللعبة — تعادل!"
-        : "انتهت اللعبة — الفائز: " + (a.score > b.score ? a.name : b.name);
+        : "🏆 الفائز: " + (a.score > b.score ? a.name : b.name);
+      el.textContent = title;
+      $("#endTitle").textContent = title;
+      endBox.classList.remove("hidden");
     } else {
       el.textContent = `دور: ${state.teams[state.turn].name} — المتبقي ${left} خانة`;
+      endBox.classList.add("hidden");
     }
   }
 
@@ -474,6 +479,8 @@
   $("#btnReset").addEventListener("click", (e) => {
     twoStep(e.currentTarget, "لعبة جديدة", resetToPick);
   });
+  $("#endAgain").addEventListener("click", resetToPick);
+  $("#endExit").addEventListener("click", () => { location.href = location.pathname; });
 
   function renameTeam(i, value) {
     state.teams[i].name = value.trim() || "الفريق " + (i + 1);
