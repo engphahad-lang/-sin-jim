@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سين جيم · الإدارة</title>
+  <link rel="stylesheet" href="style.css?v=20261127c">
+  <link rel="stylesheet" href="indiv.css?v=20261127c">
+</head>
+<body>
+  <header class="top">
+    <h1>سين جيم · الإدارة</h1>
+    <div class="top-btns">
+      <button id="logout" class="ghost hidden">خروج</button>
+    </div>
+  </header>
+
+  <main class="admin-wrap">
+    <section id="loginBox" class="pl-card hidden">
+      <h2>دخول الحكم</h2>
+      <form id="loginForm" class="admin-form">
+        <input id="email" type="email" placeholder="الإيميل" autocomplete="username" required>
+        <input id="pass" type="password" placeholder="كلمة السر" autocomplete="current-password" required>
+        <button class="primary" type="submit">دخول</button>
+        <p id="loginMsg" class="warn"></p>
+      </form>
+    </section>
+
+    <section id="adminBox" class="pl-card hidden">
+      <h2>الغرفة</h2>
+      <input id="roomCode" class="join-code" maxlength="8" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
+      <div class="join-btns">
+        <button id="newCode" class="ghost">كود جديد</button>
+      </div>
+      <a id="linkCtrl" class="admin-btn primary-btn">فتح التحكم (الحكم)</a>
+      <a id="linkTv" class="admin-btn ghost-btn">فتح التلفزيون</a>
+      <p class="ind-sub">رابط اللاعبين (يطلع في الـ QR على التلفزيون):</p>
+      <p id="playerUrl" class="room-tag"></p>
+    </section>
+  </main>
+
+  <script src="config.js?v=20261127c"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="admin.js?v=20261127c"></script>
+</body>
+</html>

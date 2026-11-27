@@ -8,7 +8,8 @@
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const view = params.get("view") === "tv" ? "tv" : (params.get("view") === "player" ? "player" : "ctrl");
+  // الافتراضي: لاعب. الحكم يفتح الرابط بـ view=ctrl (يحتاج تسجيل دخول)، والتلفزيون view=tv
+  const view = params.get("view") === "tv" ? "tv" : (params.get("view") === "ctrl" ? "ctrl" : "player");
   window.SINJIM_VIEW = view;
 
   // ---------- شاشة الدخول ----------
@@ -16,28 +17,17 @@
     return $("#joinCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   }
   function go(c, v) {
-    location.href = location.pathname + "?room=" + encodeURIComponent(c) + (v === "tv" ? "&view=tv" : "");
+    location.href = location.pathname + "?room=" + encodeURIComponent(c) + (v ? "&view=" + v : "");
   }
   function showJoin(msg) {
     $("#join").classList.remove("hidden");
     $("#joinMsg").textContent = msg || "";
     $("#joinCode").value = code;
   }
-  $("#joinNew").addEventListener("click", () => {
-    const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    let c = "";
-    for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
-    $("#joinCode").value = c;
-  });
-  $("#joinPhone").addEventListener("click", () => {
+  $("#joinPlay").addEventListener("click", () => {
     const c = normCode();
     if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
-    go(c, "ctrl");
-  });
-  $("#joinTv").addEventListener("click", () => {
-    const c = normCode();
-    if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
-    go(c, "tv");
+    go(c, "player");
   });
 
   if (!code) { showJoin(); return; }
@@ -60,6 +50,15 @@
       throw new Error("لازم تحط رابط ومفتاح Supabase في config.js");
     }
     const sb = window.supabase.createClient(cfg.url, cfg.key);
+
+    // الحكم لازم يسجل دخول، وإلا يرجع لصفحة الدخول
+    if (view === "ctrl") {
+      const s = await sb.auth.getSession();
+      if (!(s.data && s.data.session)) {
+        location.href = "admin.html?next=" + encodeURIComponent(location.pathname + location.search);
+        return;
+      }
+    }
 
     // الغرفة
     const roomRes = await sb.from("rooms").select("data").eq("code", code);
@@ -199,7 +198,7 @@
       .subscribe();
 
     // ---------- تجهيز الشاشة ----------
-    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : (view === "player" ? " · لاعب" : " · جوال"));
+    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : (view === "player" ? " · لاعب" : " · حكم"));
     if (view === "tv") document.body.classList.add("tv");
     document.addEventListener("keydown", (e) => {
       if (view === "tv") e.stopImmediatePropagation();

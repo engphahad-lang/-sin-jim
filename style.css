@@ -429,3 +429,14 @@ button.none { background: #555a88; }
   color: #fff; font-family: inherit; font-size: 18px; font-weight: 800; padding: 14px 12px; cursor: pointer;
 }
 .pl-opt:active { border-color: var(--gold); }
+
+/* ---------- صفحة الإدارة ---------- */
+.admin-wrap { width: min(560px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.admin-form { display: flex; flex-direction: column; gap: 10px; }
+.admin-form input, #adminBox .join-code { width: 100%; }
+.admin-btn {
+  display: block; text-align: center; text-decoration: none; color: #fff;
+  border-radius: 12px; padding: 14px; font-weight: 900; font-size: 18px;
+}
+.primary-btn { background: linear-gradient(90deg, var(--accent), var(--red)); }
+.ghost-btn { background: rgba(255, 255, 255, .12); }
