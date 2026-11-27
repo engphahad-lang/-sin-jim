@@ -373,9 +373,9 @@ button.none { background: #555a88; }
   .adj { gap: 4px; }
   .adj button { width: 30px; height: 22px; font-size: 13px; }
   .status { margin: 0; font-size: 13px; min-height: 0; }
-  .board-wrap { min-height: 0; }
-  .board { gap: 3px; }
-  .hdr { font-size: 11px; padding: 2px; }
-  .cell { font-size: 15px; }
+  .board-wrap { min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .board { gap: 4px; grid-template-rows: auto repeat(6, 46px) !important; min-height: 0; height: auto; }
+  .hdr { font-size: 11px; padding: 4px 2px; }
+  .cell { font-size: 16px; min-height: 40px; }
   .end-box { padding: 6px; gap: 4px; }
 }
