@@ -102,6 +102,19 @@
   let answerRows = [];      // إجابات السؤال الحالي: [{ player, choice }]
   let qrScriptAdded = false;
 
+  // الخيارات الخاطئة المكتوبة: سطر لكل سؤال: نص السؤال TAB خاطئ1 TAB خاطئ2 TAB خاطئ3
+  const DIST = {};
+  try {
+    fetch("data/distractors.txt?v=20261127d", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((t) => {
+        t.split("\n").forEach((line) => {
+          const parts = line.split("\t").map((x) => x.trim());
+          if (parts.length >= 4 && parts[0]) DIST[parts[0]] = parts.slice(1, 4).filter(Boolean);
+        });
+      })
+      .catch(() => {});
+  } catch (e) {}
   // نص قصير للخيار: نشيل التفاصيل بين الأقواس (عشان الجواب الصح ما ينعرف من طوله)
   function shortOpt(s) {
     const t = String(s).split("(")[0].split(" - ")[0].trim().replace(/[.،؛:]+$/, "").trim();
@@ -121,7 +134,12 @@
       ...pool.filter((c) => c.cat === q.category && !near(c)),
       ...pool.filter((c) => c.cat !== q.category && !near(c))
     ];
+    // خيارات خاطئة مكتوبة يدوياً لهذا السؤال (data/distractors.txt) تنطبق أولاً
     const picks = [];
+    for (const d of (DIST[q.question] || [])) {
+      if (picks.length === 3) break;
+      if (d !== correct && !picks.includes(d)) picks.push(d);
+    }
     for (const c of ordered) {
       if (picks.length === 3) break;
       if (!picks.includes(c.s)) picks.push(c.s);
