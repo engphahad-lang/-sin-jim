@@ -175,8 +175,8 @@
   function renderBoard() {
     const board = $("#board");
     const cats = state.cats;
-    board.style.gridTemplateColumns = `repeat(${cats.length}, 1fr)`;
-    board.style.gridTemplateRows = `auto repeat(${SLOTS.length}, 1fr)`;
+    board.style.gridTemplateColumns = `repeat(${cats.length}, minmax(0, 1fr))`;
+    board.style.gridTemplateRows = `auto repeat(${SLOTS.length}, minmax(0, 1fr))`;
 
     let html = cats.map((c) => `<div class="hdr">${esc(c)}</div>`).join("");
     SLOTS.forEach((p, r) => {
