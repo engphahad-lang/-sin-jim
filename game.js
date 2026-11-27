@@ -478,9 +478,6 @@
     });
   });
 
-  $("#btnReset").addEventListener("click", (e) => {
-    twoStep(e.currentTarget, "لعبة جديدة", resetToPick);
-  });
   $("#endAgain").addEventListener("click", resetToPick);
   $("#endExit").addEventListener("click", () => { location.href = location.pathname; });
 
