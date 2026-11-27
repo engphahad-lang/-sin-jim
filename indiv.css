@@ -262,6 +262,12 @@ body.tv #iRounds,
 body.tv .ind-field,
 body.tv .ind-setup .ip-list { display: none !important; }
 body.tv .cat-grid .cat:not(.picked) { opacity: .6; }
+body.tv .top-btns, body.tv #menu { display: none !important; }
+
+/* القائمة */
+.menu-card { width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.menu-card h2 { margin: 0 0 4px; text-align: center; }
+.menu-card button { width: 100%; }
 
 /* ---------- نهاية المسابقة (فرق) ---------- */
 .end-box {

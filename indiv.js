@@ -283,6 +283,7 @@
   }
 
   function backToSetup() {
+    stopTimer();
     state = { ...newState(), names: state.names, prizes: state.prizes, rounds: state.rounds };
     save();
     render();
@@ -543,6 +544,7 @@
 
   let initialMode = "team";
   try { initialMode = SinjimStore.getItem(MODE_KEY) === "indiv" ? "indiv" : "team"; } catch (e) {}
+  window.indivReset = backToSetup;
   listenAnswers();
   setMode(initialMode);
 })();

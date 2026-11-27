@@ -165,6 +165,21 @@
     window.SinjimDB = sb;            // نفس الاتصال، يستخدمه جوال اللاعب والحكم للإجابات
     window.SINJIM_CODE = code;
 
+    // ---------- القائمة ----------
+    const menu = $("#menu");
+    $("#btnMenu").addEventListener("click", () => menu.classList.remove("hidden"));
+    $("#mClose").addEventListener("click", () => menu.classList.add("hidden"));
+    $("#mExit").addEventListener("click", () => { location.href = location.pathname; });
+    $("#mNew").addEventListener("click", () => {
+      if (!confirm("تبي تبدأ لعبة جديدة؟ النتيجة الحالية بتنمسح.")) return;
+      menu.classList.add("hidden");
+      const fn = document.body.dataset.mode === "indiv" ? window.indivReset : window.teamReset;
+      if (typeof fn === "function") fn();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !menu.classList.contains("hidden")) menu.classList.add("hidden");
+    });
+
     // ---------- التحديث المباشر من الأجهزة الثانية ----------
     function applyRemote(incoming) {
       const s = JSON.stringify(incoming);

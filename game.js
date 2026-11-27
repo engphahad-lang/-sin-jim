@@ -159,6 +159,8 @@
     renderAll();
   }
 
+  window.teamReset = resetToPick;
+
   // ---------- شاشة اللعب ----------
   function renderScores() {
     $("#scores").innerHTML = state.teams.map((t, i) => `
