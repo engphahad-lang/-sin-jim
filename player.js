@@ -59,9 +59,19 @@
     let html = `<div class="pl-head"><span>${esc(p.name)}</span><b>${p.score}</b></div>`;
 
     if (state.step === "done") {
-      const sorted = state.players.map((x) => x.score).sort((a, b) => b - a);
-      const pos = sorted.indexOf(p.score) + 1;
-      html += `<div class="pl-card"><p class="pl-big">انتهت المسابقة</p><p>مركزك: ${pos}</p></div>`;
+      const ranked = state.players
+        .map((x, k) => ({ name: x.name, score: x.score, k }))
+        .sort((a, b) => b.score - a.score);
+      const rows = ranked.map((r, pos) => `
+        <div class="pl-rank ${r.k === i ? "me" : ""}">
+          <span>${pos + 1}. ${esc(r.name)}</span><b>${r.score}</b>
+        </div>`).join("");
+      html += `
+        <div class="pl-card">
+          <p class="pl-big">انتهت المسابقة</p>
+          ${rows}
+          <p class="pl-msg">استنوا الحكم يبدأ مسابقة جديدة</p>
+        </div>`;
     } else if (state.step === "setup") {
       html += msg("استنوا الحكم يبدأ المسابقة");
     } else {

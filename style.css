@@ -440,3 +440,6 @@ button.none { background: #555a88; }
 }
 .primary-btn { background: linear-gradient(90deg, var(--accent), var(--red)); }
 .ghost-btn { background: rgba(255, 255, 255, .12); }
+.pl-rank { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-weight: 800; }
+.pl-rank.me { border: 2px solid var(--gold); }
+.pl-rank b { color: var(--gold); direction: ltr; }
