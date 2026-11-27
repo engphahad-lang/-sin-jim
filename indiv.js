@@ -102,17 +102,32 @@
   let answerRows = [];      // إجابات السؤال الحالي: [{ player, choice }]
   let qrScriptAdded = false;
 
-  // 3 خيارات خاطئة من إجابات نفس الفئة (ثم من باقي الفئات)، والجواب الصحيح بمكان عشوائي
+  // نص قصير للخيار: نشيل التفاصيل بين الأقواس (عشان الجواب الصح ما ينعرف من طوله)
+  function shortOpt(s) {
+    const t = String(s).split("(")[0].split(" - ")[0].trim().replace(/[.،؛:]+$/, "").trim();
+    return t || String(s).trim();
+  }
+  // 3 خيارات خاطئة بنفس الطول تقريباً، من نفس الفئة أولاً، والجواب الصح بمكان عشوائي
   function makeOpts(q) {
-    const sameCat = shuffle(bank.filter((b) => b.category === q.category && b.answer !== q.answer).map((b) => b.answer));
-    const rest = shuffle(bank.filter((b) => b.category !== q.category && b.answer !== q.answer).map((b) => b.answer));
+    const correct = shortOpt(q.answer);
+    const len = correct.length;
+    const pool = shuffle(bank
+      .map((b) => ({ s: shortOpt(b.answer), cat: b.category }))
+      .filter((c) => c.s && c.s !== correct && !c.s.includes("(") && !q.question.includes(c.s)));
+    const near = (c) => c.s.length >= len * 0.6 - 1 && c.s.length <= len * 1.5 + 2;
+    const ordered = [
+      ...pool.filter((c) => c.cat === q.category && near(c)),
+      ...pool.filter((c) => c.cat !== q.category && near(c)),
+      ...pool.filter((c) => c.cat === q.category && !near(c)),
+      ...pool.filter((c) => c.cat !== q.category && !near(c))
+    ];
     const picks = [];
-    for (const a of [...sameCat, ...rest]) {
+    for (const c of ordered) {
       if (picks.length === 3) break;
-      if (a !== q.answer && !picks.includes(a)) picks.push(a);
+      if (!picks.includes(c.s)) picks.push(c.s);
     }
-    const opts = shuffle([q.answer, ...picks]);
-    return { opts, ci: opts.indexOf(q.answer), q: q.question, c: q.category, p: q.points };
+    const opts = shuffle([correct, ...picks]);
+    return { opts, ci: opts.indexOf(correct), q: q.question, c: q.category, p: q.points };
   }
   function qsFor(i) {
     state.qs = state.qs || [];
@@ -370,6 +385,7 @@
         : "ما أحد جاوب صح";
       const last = state.idx + 1 >= state.qids.length;
       body = `
+        <div class="qanswer">${esc(q.answer)}</div>
         <p class="result">${line}</p>
         <button class="primary" data-act="next" id="iNext">${last ? "عرض النتيجة" : "السؤال التالي"}</button>`;
     }
