@@ -4,8 +4,8 @@
   const KEY = "sinjim-indiv-v1";
   const HISTORY_KEY = "sinjim-history-v1";   // نفس سجل مسابقة الفرق: ما تتكرر الأسئلة بين الوضعين
   const MODE_KEY = "sinjim-mode";
-  const MIN_PLAYERS = 8;
-  const MAX_PLAYERS = 30;
+  const MIN_PLAYERS = 1;
+  const MAX_PLAYERS = 100;
   const TIMER = 30;
   const ROUND_OPTIONS = [10, 15, 20, 25];
   const PRIZE_LABELS = ["الأول", "الثاني", "الثالث"];
@@ -340,10 +340,7 @@
 
         <div class="ind-row">
           <label class="ind-field">عدد اللاعبين
-            <select id="iPlayers">
-              ${Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, k) => MIN_PLAYERS + k)
-                .map((n) => `<option value="${n}" ${n === state.names.length ? "selected" : ""}>${n}</option>`).join("")}
-            </select>
+            <input type="number" id="iPlayers" min="${MIN_PLAYERS}" max="${MAX_PLAYERS}" value="${state.names.length}" inputmode="numeric">
           </label>
         </div>
 
@@ -546,7 +543,7 @@
 
   root.addEventListener("change", (e) => {
     if (e.target.id === "iPlayers") {
-      const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, +e.target.value));
+      const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.floor(+e.target.value) || MIN_PLAYERS));
       while (state.names.length < n) state.names.push("");
       state.names = state.names.slice(0, n);
       save();
