@@ -338,6 +338,15 @@
         <h2 class="ind-title">مسابقة فردية</h2>
         <p class="ind-sub">كل لاعب يلعب لحاله — الأسئلة من كل الفئات — والفائز يأخذ الجائزة</p>
 
+        <div class="ind-row">
+          <label class="ind-field">عدد اللاعبين
+            <select id="iPlayers">
+              ${Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, k) => MIN_PLAYERS + k)
+                .map((n) => `<option value="${n}" ${n === state.names.length ? "selected" : ""}>${n}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+
         <div class="ip-list">${rows}</div>
         <div class="ind-row">
           <button class="ghost" data-act="add" ${state.names.length >= MAX_PLAYERS ? "disabled" : ""}>+ إضافة لاعب</button>
@@ -536,7 +545,13 @@
   });
 
   root.addEventListener("change", (e) => {
-    if (e.target.id === "iRounds") {
+    if (e.target.id === "iPlayers") {
+      const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, +e.target.value));
+      while (state.names.length < n) state.names.push("");
+      state.names = state.names.slice(0, n);
+      save();
+      render();
+    } else if (e.target.id === "iRounds") {
       state.rounds = +e.target.value;
       save();
       render();
