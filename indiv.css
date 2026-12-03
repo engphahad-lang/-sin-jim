@@ -291,3 +291,16 @@ body.tv .top-btns, body.tv #menu { display: none !important; }
 }
 .end-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .end-btns button { min-width: 140px; font-size: 16px; }
+
+/* ---------- المسابقة الفردية: تحسينات العرض ---------- */
+.ans-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 8px; }
+.ans-bar span { display: block; height: 100%; width: 0; border-radius: 99px;
+  background: linear-gradient(90deg, #f0a35e, #e0505a); transition: width .4s ease; }
+.opt.ok { animation: okPop .6s ease both; }
+@keyframes okPop { 0% { transform: scale(.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.win-chip { display: inline-block; margin: 2px 4px; padding: 4px 10px; border-radius: 99px;
+  background: rgba(240,163,94,.15); animation: okPop .6s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .opt.ok, .win-chip { animation: none; }
+  .ans-bar span { transition: none; }
+}

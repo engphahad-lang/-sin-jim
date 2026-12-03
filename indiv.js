@@ -163,12 +163,14 @@
     if (!r.error) answerRows = r.data || [];
   }
   function updateCounts() {
-    document.querySelectorAll("[data-cnt]").forEach((el) => {
-      const c = +el.dataset.cnt;
-      el.textContent = answerRows.filter((r) => r.choice === c).length;
-    });
+    // ما نعرض عدد كل اختيار (عشان ما يعرف الناس الاختيار الأكثر من الشاشة)، بس العدد الإجمالي
     const t = $("#iAnsTotal");
     if (t) t.textContent = answerRows.length;
+    const bar = $("#iAnsBar");
+    if (bar) {
+      const pct = state.players.length ? Math.round((answerRows.length / state.players.length) * 100) : 0;
+      bar.style.width = pct + "%";
+    }
   }
   function drawQR() {
     const box = $("#iQR");
@@ -396,7 +398,6 @@
       <div class="opt ${showAnswer && k === qs.ci ? "ok" : ""}">
         <span class="opt-l">${"ABCD"[k]}</span>
         <span class="opt-t">${esc(o)}</span>
-        <b class="opt-c" data-cnt="${k}">0</b>
       </div>`).join("");
 
     let body = "";
@@ -405,7 +406,7 @@
     } else if (state.step === "next") {
       const w = state.winners || [];
       const line = w.length
-        ? w.map((i) => `${esc(state.players[i].name)} <span class="gain">+${q.points}</span>`).join("، ")
+        ? w.map((i) => `<span class="win-chip">🏆 ${esc(state.players[i].name)} <span class="gain">+${q.points}</span></span>`).join(" ")
         : "ما أحد جاوب صح";
       const last = state.idx + 1 >= state.qids.length;
       body = `
@@ -425,6 +426,7 @@
           <p>امسحوا الكود بالجوال وجاوبوا</p>
           <b class="ans-code">${esc(ROOM() || "")}</b>
           <p>أجاب <span id="iAnsTotal">${answerRows.length}</span> من ${state.players.length}</p>
+          <div class="ans-bar"><span id="iAnsBar"></span></div>
         </div>
       </div>` : "";
 
