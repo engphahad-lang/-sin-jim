@@ -4,6 +4,30 @@
 import base64, pathlib, random, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 FL = pathlib.Path(sys.argv[1]); random.seed(11)
+# شعارات الأندية الحقيقية من مستودع luukhopman/football-logos (اختياري: وسيط ثانٍ = مجلد المستودع)
+import re, unicodedata
+LOGOS = {}
+if len(sys.argv) > 2:
+    LR = pathlib.Path(sys.argv[2])
+    def _norm(x):
+        x = unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode().lower()
+        x = re.sub(r"\b(fc|cf|ac|as|sc|fk|sk|afc|sv|us|ssc|rc|ud|cd|1|1899|1909|1907|1846|bsc|club|de|calcio|1913)\b", "", x)
+        return re.sub(r"[^a-z0-9]", "", x)
+    files = {}
+    for d in [LR / "logos"] + sorted((LR / "history").glob("*"), reverse=True):   # الأحدث أولاً
+        for f in d.rglob("*.png"): files.setdefault(f.stem, f)
+    idx = {}
+    for st, f in files.items(): idx.setdefault(_norm(st), f)
+    MAN = {"Lille":"LOSC Lille","Lyon":"Olympique Lyon","Nice":"OGC Nice","Rennes":"Stade Rennais FC","Reims":"Stade Reims","Tottenham":"Tottenham Hotspur",
+      "Newcastle":"Newcastle United","Wolves":"Wolverhampton Wanderers","Real Betis":"Real Betis Balompié","Genk":"KRC Genk","Twente":"FC Twente Enschede",
+      "Zenit":"Zenit St. Petersburg","Gladbach":"Borussia Mönchengladbach","Deportivo":"Deportivo A Coruña","Partizan":"FK Partizan Belgrade","Hamburg":"Hamburger SV"}
+    def find(en):
+        if en in MAN and MAN[en] in files: return files[MAN[en]]
+        n = _norm(en)
+        if n in idx: return idx[n]
+        import difflib
+        c = difflib.get_close_matches(n, list(idx), 1, 0.82)
+        return idx[c[0]] if c else None
 # اسم النادي: (لون1, لون2)
 K = {"برشلونة":("#a50044","#004d98"),"باريس سان جيرمان":("#004170","#da291c"),"إنتر ميامي":("#f7b5cd","#231f20"),
 "سبورتينغ لشبونة":("#00805a","#ffffff"),"مانشستر يونايتد":("#da291c","#fbe122"),"ريال مدريد":("#ffffff","#febe10"),
@@ -89,6 +113,9 @@ def yr(a, b): return f"{a}–" if b is None else (f"{a}" if a == b else f"{a}–
 EN = dict(l.strip().split("=", 1) for l in (root / "tools" / "clubs_en.txt").read_text(encoding="utf-8").splitlines() if "=" in l)
 def card(c, a, b):
     c1, c2 = K[c]; en = EN[c]
+    lg = LOGOS.get(en)
+    if lg:
+        return f'<div class="cl"><div style="height:125px;display:flex;align-items:center;justify-content:center"><img src="{lg}" style="max-height:122px;max-width:104px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"></div><div class="n">{en}</div><div class="y">{yr(a,b)}</div></div>'
     return f'''<div class="cl"><svg viewBox="0 0 100 120" width="104" height="125"><defs><clipPath id="c"><path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z"/></clipPath></defs>
 <g clip-path="url(#c)"><rect width="100" height="120" fill="{c1}"/><polygon points="0,70 100,20 100,60 0,110" fill="{c2}" opacity=".9"/><circle cx="50" cy="52" r="15" fill="#fff" opacity=".92"/><text x="50" y="59" text-anchor="middle" font-size="22" font-weight="900" fill="#222" font-family="Arial,sans-serif">{en[0].upper()}</text></g>
 <path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z" fill="none" stroke="#fff" stroke-width="4"/></svg><div class="n">{en}</div><div class="y">{yr(a,b)}</div></div>'''
@@ -101,6 +128,11 @@ def html(cl, flag):
 <div style="font-size:26px;font-weight:700;text-align:center;color:#ffd35c;margin-bottom:6px">مسيرة لاعب — من هو؟</div>
 <div style="direction:ltr;display:grid;grid-template-columns:repeat({cols},1fr);gap:10px 4px;justify-items:center;align-content:center;height:490px">{cards}</div>
 <style>.cl{{text-align:center;width:100%}}.n{{font-size:25px;font-weight:800;margin-top:4px;line-height:1.15;font-family:Arial,'DejaVu Sans',sans-serif;direction:ltr}}.y{{font-size:27px;color:#ffd35c;font-weight:800;direction:ltr;font-family:Arial,'DejaVu Sans',sans-serif;margin-top:2px}}</style></div></body></html>'''
+if len(sys.argv) > 2:
+    for en in sorted(set(EN.values())):
+        f = find(en)
+        if f: LOGOS[en] = "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode()
+    print("شعارات حقيقية:", len(LOGOS), "من", len(set(EN.values())), "ناقص:", sorted(set(EN.values()) - set(LOGOS)))
 out = root / "data" / "careers"; out.mkdir(parents=True, exist_ok=True)
 for o in out.glob("career-*.jpg"): o.unlink()
 rows, seen = [], set()
