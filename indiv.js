@@ -104,25 +104,32 @@
 
   // الخيارات الخاطئة المكتوبة: سطر لكل سؤال: نص السؤال TAB خاطئ1 TAB خاطئ2 TAB خاطئ3
   const DIST = {};
+  const CORR = {};   // نص مختصر للجواب الصح (عمود خامس اختياري)
   try {
-    fetch("data/distractors.txt?v=20261206y", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206z", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {
           const parts = line.split("\t").map((x) => x.trim());
-          if (parts.length >= 4 && parts[0]) DIST[parts[0]] = parts.slice(1, 4).filter(Boolean);
+          if (parts.length >= 4 && parts[0]) {
+            DIST[parts[0]] = parts.slice(1, 4).filter(Boolean);
+            if (parts[4]) CORR[parts[0]] = parts[4];
+          }
         });
       })
       .catch(() => {});
   } catch (e) {}
   // نص قصير للخيار: نشيل التفاصيل بين الأقواس (عشان الجواب الصح ما ينعرف من طوله)
   function shortOpt(s) {
-    const t = String(s).split("(")[0].split(" - ")[0].trim().replace(/[.،؛:]+$/, "").trim();
+    const t = String(s).split("(")[0].split(" - ")[0]
+      .replace(/\s*(عليه|عليها|عليهما|عليهم)\s+السلام/g, "")
+      .replace(/\s*رضي الله\s+(عنه|عنها|عنهما|عنهم)/g, "")
+      .trim().replace(/[.،؛:]+$/, "").trim();
     return t || String(s).trim();
   }
   // 3 خيارات خاطئة بنفس الطول تقريباً، من نفس الفئة أولاً، والجواب الصح بمكان عشوائي
   function makeOpts(q) {
-    const correct = shortOpt(q.answer);
+    const correct = CORR[q.question] || shortOpt(q.answer);
     const len = correct.length;
     const pool = shuffle(bank
       .map((b) => ({ s: shortOpt(b.answer), cat: b.category }))
@@ -136,7 +143,8 @@
     ];
     // خيارات خاطئة مكتوبة يدوياً لهذا السؤال (data/distractors.txt) تنطبق أولاً
     const picks = [];
-    for (const d of (DIST[q.question] || [])) {
+    for (const d0 of (DIST[q.question] || [])) {
+      const d = CORR[q.question] ? d0 : shortOpt(d0);
       if (picks.length === 3) break;
       if (d !== correct && !picks.includes(d)) picks.push(d);
     }
