@@ -359,3 +359,9 @@ body.tv .l-row { cursor: default; }
 .jd-team.b2 { background: #d9531e; }
 .jd-none { width: 100%; padding: 10px; border-radius: 10px; margin-bottom: 10px; background: #3a3f78; opacity: .6; }
 .jd-none.on { opacity: 1; outline: 3px solid #ffd84d; }
+
+.l-adj { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 13px; color: #aab0e0; }
+.jd-adj { margin-top: 16px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.jd-adj p { margin: 0 0 8px; text-align: center; font-weight: 800; }
+.jd-adjrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.jd-adjrow button { padding: 12px 18px; font-size: 18px; border-radius: 10px; background: #3a3f78; }

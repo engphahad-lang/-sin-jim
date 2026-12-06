@@ -16,6 +16,7 @@
   const box = document.getElementById("jdBody");
 
   let rows = [];          // إجابات السؤال الحالي من الحكم وغيره
+  let adjRows = [];
   let sel = null;         // الفريق المختار من الحكم (null = صاحب الدور)
   let joinedGid = null;
   let busy = false;
@@ -36,6 +37,8 @@
   async function refresh() {
     const s = load();
     if (!s || s.step !== "play") return;
+    const ar = await DB.from("answers").select("player").eq("room", ROOM).eq("qkey", qkey(s, "adj"));
+    if (!ar.error) adjRows = ar.data || [];
     const r = await DB.from("answers").select("player,choice").eq("room", ROOM).eq("qkey", qkey(s, s.idx));
     if (!r.error) { rows = r.data || []; render(); }
   }
@@ -45,6 +48,16 @@
     const man = (s.manual && s.manual[s.idx]) || {};
     Object.keys(man).forEach((k) => { out[+k] = man[k]; });
     return out;
+  }
+
+  function totals(s) {
+    const t = [0, 0];
+    const add = (map) => Object.keys(map).forEach((k) => { const v = map[k]; if (v === 1 || v === 2) t[v - 1] += (+k + 1) * 100; });
+    Object.keys(s.res || {}).forEach((i) => add(s.res[i]));
+    add(status(s));
+    adjRows.forEach((r) => { const m = /^adj\|([12])\|(-?\d+)\|/.exec(r.player); if (m) t[+m[1] - 1] += +m[2]; });
+    (s.adj || [0, 0]).forEach((d, i) => { t[i] += d || 0; });
+    return t;
   }
 
   function render() {
@@ -70,17 +83,32 @@
       <button class="jd-team b2 ${cur === 2 ? "on" : ""}" data-sel="2">${esc(s.names[1])}${(s.turn || 0) === 1 ? " ⏱" : ""}</button>
     </div>
     <button class="jd-none ${cur === 0 ? "on" : ""}" data-sel="0">عرض الإجابة بدون نقاط</button>`;
+    const tt = totals(s);
+    const adjBox = `<div class="jd-adj"><p>تعديل النقاط يدوياً (لتصحيح الأخطاء)</p>
+      ${[0, 1].map((i) => `<div class="jd-adjrow"><button data-adj="${i + 1}:-100">−١٠٠</button><span>${esc(s.names[i])}: <b>${tt[i]}</b></span><button data-adj="${i + 1}:100">+١٠٠</button></div>`).join("")}
+    </div>`;
     box.innerHTML = `
       <p class="pl-msg">قائمة ${s.idx + 1} من ${s.lists.length}</p>
       <p class="jd-q">${esc(q.title)}</p>
       <p class="pl-msg">١) اختر الفريق (الأزرق أو البرتقالي) ٢) اضغط على الإجابة اللي قالها</p>
       ${teams}
-      ${rowsHtml}`;
+      ${rowsHtml}${adjBox}`;
   }
 
   box.addEventListener("click", async (e) => {
     const s = load();
     if (!s || s.step !== "play") return;
+    const ad = e.target.closest("[data-adj]");
+    if (ad) {
+      if (busy) return;
+      const [tm, d] = ad.dataset.adj.split(":");
+      busy = true;
+      const r = await DB.from("answers").insert({ room: ROOM, qkey: qkey(s, "adj"), player: "adj|" + tm + "|" + d + "|" + Date.now() + Math.random().toString(36).slice(2, 6), choice: 0 });
+      busy = false;
+      if (r.error) box.insertAdjacentHTML("afterbegin", `<p class="pl-msg">ما انحفظ التعديل: ${esc(r.error.message)}</p>`);
+      await refresh();
+      return;
+    }
     const t = e.target.closest("[data-sel]");
     if (t) { sel = +t.dataset.sel; render(); return; }
     const row = e.target.closest(".jd-row");

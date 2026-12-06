@@ -18,7 +18,7 @@
   const ROOM = () => window.SINJIM_CODE;
 
   function newState() {
-    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [] };
+    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [], adj: [0, 0] };
   }
   function load() {
     try { const s = JSON.parse(SinjimStore.getItem(KEY)); return s && s.step ? s : null; } catch (e) { return null; }
@@ -28,6 +28,7 @@
 
   let bank = [];
   let bankErr = "";
+  let adjRows = [];         // تعديلات النقاط اليدوية من الحكم
   let rows = [];            // صفوف الحكم للسؤال الحالي: [{player, choice}]
   let judgeJoined = false;
   let qrAdded = false;
@@ -50,6 +51,10 @@
   async function refreshRows() {
     const db = DB();
     if (!db || !state.gid || state.step === "setup") return;
+    if (state.step !== "wait") {
+      const ar = await db.from("answers").select("player").eq("room", ROOM()).eq("qkey", qkey("adj"));
+      if (!ar.error) adjRows = ar.data || [];
+    }
     const k = state.step === "wait" ? qkey("join") : qkey(state.idx);
     const r = await db.from("answers").select("player,choice").eq("room", ROOM()).eq("qkey", k);
     if (r.error) { const w = $("#lErr"); if (w) w.textContent = "ما قدر يقرأ الإجابات: " + r.error.message; return; }
@@ -90,6 +95,11 @@
     });
     Object.keys(state.res).forEach((i) => add(state.res[i]));
     if (state.step === "play") add(effective(state.idx));
+    adjRows.forEach((r) => {
+      const m = /^adj\|([12])\|(-?\d+)\|/.exec(r.player);
+      if (m) t[+m[1] - 1] += +m[2];
+    });
+    (state.adj || [0, 0]).forEach((d, i) => { t[i] += d || 0; });
     return t;
   }
 
@@ -105,8 +115,8 @@
     const lists = setup();
     if (lists.length < 1) return;
     try { SinjimStore.setItem(USED_KEY, JSON.stringify(usedIds().concat(lists.map((l) => l.id)))); } catch (e) {}
-    state = { ...state, step: "wait", gid: String(Date.now()), lists, idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [] };
-    rows = []; judgeJoined = false;
+    state = { ...state, step: "wait", gid: String(Date.now()), lists, idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [], adj: [0, 0] };
+    rows = []; adjRows = []; judgeJoined = false;
     save(); render();
   }
   function skipJudge() {
@@ -272,6 +282,13 @@
             ${allShown ? "" : `<button class="ghost" data-act="showall">اظهر كل الإجابات</button>`}
             <button class="primary" data-act="next">${last ? "عرض النتيجة" : "القائمة التالية"}</button>
           </div>
+          <div class="l-adj">
+            <span>تعديل يدوي:</span>
+            <button class="ghost small" data-adj="0:-100">${esc(state.names[0])} −١٠٠</button>
+            <button class="ghost small" data-adj="0:100">${esc(state.names[0])} +١٠٠</button>
+            <button class="ghost small" data-adj="1:-100">${esc(state.names[1])} −١٠٠</button>
+            <button class="ghost small" data-adj="1:100">${esc(state.names[1])} +١٠٠</button>
+          </div>
           <p class="hint2">اضغط على أي إجابة لتغيير حالتها: الفريق الأول ← الفريق الثاني ← عرض فقط ← إخفاء (تصحيح لأي خطأ من الحكم). لكل فريق ٣٠ ثانية، وإذا ما جاوب ينتقل الدور للثاني</p>` : ""}
         </div>`;
       refreshRows();
@@ -293,6 +310,14 @@
   root.addEventListener("click", (e) => {
     const row = e.target.closest(".l-row");
     if (row && VIEW === "ctrl" && state.step === "play") { cycle(+row.dataset.k); return; }
+    const ad = e.target.closest("[data-adj]");
+    if (ad && VIEW === "ctrl") {
+      const [i, d] = ad.dataset.adj.split(":").map(Number);
+      state.adj = state.adj || [0, 0];
+      state.adj[i] += d;
+      save(); drawScores();
+      return;
+    }
     const b = e.target.closest("[data-act]");
     if (!b || b.disabled || VIEW !== "ctrl") return;
     const a = b.dataset.act;
@@ -324,7 +349,7 @@
     state = load() || newState();
     if (state.idx !== prevIdx || state.step !== prevStep || state.gid !== prevGid) rows = [];
     render();
-    if (state.step === "play" || state.step === "wait") refreshRows();
+    if (state.step === "play" || state.step === "wait" || state.step === "done") refreshRows();
   };
   window.listOnMode = function (m) {
     if (m !== "list") return;
