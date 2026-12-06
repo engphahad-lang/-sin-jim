@@ -19,8 +19,13 @@
 body[data-mode="indiv"] #pickScreen,
 body[data-mode="indiv"] #gameScreen,
 body[data-mode="indiv"] #btnReset,
-body[data-mode="indiv"] .hint { display: none !important; }
+body[data-mode="indiv"] .hint,
+body[data-mode="list"] #pickScreen,
+body[data-mode="list"] #gameScreen,
+body[data-mode="list"] #btnReset,
+body[data-mode="list"] .hint { display: none !important; }
 body:not([data-mode="indiv"]) #indivScreen { display: none !important; }
+body:not([data-mode="list"]) #listScreen { display: none !important; }
 
 /* ---------- الإعداد ---------- */
 #indivScreen {
@@ -304,3 +309,43 @@ body.tv .top-btns, body.tv #menu { display: none !important; }
   .opt.ok, .win-chip { animation: none; }
   .ans-bar span { transition: none; }
 }
+
+
+/* ---------- اللسته ---------- */
+#listScreen { display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.l-play, .l-wait { width: min(820px, 100%); }
+.l-wait { align-items: center; text-align: center; }
+.qr.big { background: #fff; padding: 12px; border-radius: 14px; display: inline-block; }
+.l-scores { display: flex; gap: 10px; width: 100%; }
+.l-team { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-radius: 14px; font-weight: 800; font-size: clamp(16px, 3vw, 24px); }
+.l-team b { font-size: clamp(22px, 4vw, 34px); direction: ltr; }
+.l-team.t1, .l-row.t1 { background: #1f6fe0; }
+.l-team.t2, .l-row.t2 { background: #d9531e; }
+.l-title { text-align: center; font-size: clamp(20px, 4vw, 30px); font-weight: 900; margin: 4px 0; }
+.l-board { display: flex; flex-direction: column; gap: 6px; }
+.l-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--cell); font-size: clamp(16px, 3vw, 24px); font-weight: 800; cursor: pointer; min-height: 46px; }
+.l-row.hid .l-ans { letter-spacing: 4px; opacity: .45; }
+.l-row.seen { background: #3a3f78; }
+.l-row.miss { opacity: .55; }
+.l-pts { min-width: 64px; text-align: center; background: rgba(0,0,0,.28); border-radius: 8px; padding: 2px 8px; direction: ltr; }
+.l-ans { flex: 1; }
+.l-who { font-size: .6em; opacity: .9; }
+.l-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.hint2 { text-align: center; color: #aab0e0; font-size: 12px; margin: 0; }
+.l-win { text-align: center; font-size: 28px; font-weight: 900; }
+.l-timer .timer.low { color: #ff5a5a; }
+body.tv .l-actions, body.tv .hint2 { display: none !important; }
+body.tv .l-row { cursor: default; }
+
+/* جوال الحكم */
+.jd-q { font-size: 20px; font-weight: 900; text-align: center; margin: 6px 0 10px; }
+.jd-row { display: flex; gap: 10px; align-items: center; padding: 14px; border-radius: 12px; background: var(--cell); margin-bottom: 8px; font-weight: 800; font-size: 18px; width: 100%; text-align: right; }
+.jd-row .l-pts { font-size: 15px; }
+.jd-row.t1 { background: #1f6fe0; }
+.jd-row.t2 { background: #d9531e; }
+.jd-row.seen { background: #3a3f78; }
+.jd-sheet { position: fixed; inset: auto 0 0 0; background: #1b1f44; border-radius: 18px 18px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -8px 30px rgba(0,0,0,.5); }
+.jd-sheet p { margin: 0; text-align: center; font-weight: 900; font-size: 20px; }
+.jd-sheet button { padding: 14px; font-size: 18px; border-radius: 12px; }
+.jd-sheet .b1 { background: #1f6fe0; }
+.jd-sheet .b2 { background: #d9531e; }

@@ -2,15 +2,17 @@
   "use strict";
 
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
-  const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
+  const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206f";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206g";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   // الافتراضي: لاعب. الحكم يفتح الرابط بـ view=ctrl (يحتاج تسجيل دخول)، والتلفزيون view=tv
   const view = params.get("view") === "tv" ? "tv" : (params.get("view") === "ctrl" ? "ctrl" : "player");
   window.SINJIM_VIEW = view;
+  window.SINJIM_V = V;
+  window.SINJIM_ROLE = params.get("role") === "judge" ? "judge" : "";
 
   // ---------- شاشة الدخول ----------
   function normCode() {
@@ -183,7 +185,8 @@
     $("#mNew").addEventListener("click", () => {
       if (!confirm("تبي تبدأ لعبة جديدة؟ النتيجة الحالية بتنمسح.")) return;
       menu.classList.add("hidden");
-      const fn = document.body.dataset.mode === "indiv" ? window.indivReset : window.teamReset;
+      const mm = document.body.dataset.mode;
+      const fn = mm === "indiv" ? window.indivReset : (mm === "list" ? window.listReset : window.teamReset);
       if (typeof fn === "function") fn();
     });
     document.addEventListener("keydown", (e) => {
@@ -216,9 +219,10 @@
 
     // نحمّل الألعاب بعد ما تجهز البيانات
     lastPushed = JSON.stringify(roomPayload());
-    if (view === "player") { await loadScript("player.js"); return; }
+    if (view === "player") { await loadScript(window.SINJIM_ROLE === "judge" ? "judge.js" : "player.js"); return; }
     await loadScript("game.js");
     await loadScript("indiv.js");
+    await loadScript("list.js");
   }
 
   connect().catch((err) => {

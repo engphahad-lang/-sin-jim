@@ -498,8 +498,10 @@
     try { SinjimStore.setItem(MODE_KEY, m); } catch (e) {}
     $("#modeTeam").classList.toggle("on", m === "team");
     $("#modeIndiv").classList.toggle("on", m === "indiv");
+    $("#modeList").classList.toggle("on", m === "list");
     if (m === "indiv") render();
     else stopTimer();
+    if (typeof window.listOnMode === "function") window.listOnMode(m);
   }
 
   // ---------- الأحداث ----------
@@ -582,7 +584,7 @@
   const prevRemote = window.onRemoteUpdate;
   window.onRemoteUpdate = function () {
     if (typeof prevRemote === "function") prevRemote();
-    const m = SinjimStore.getItem(MODE_KEY) === "indiv" ? "indiv" : "team";
+    const m = readMode();
     if (m !== document.body.dataset.mode) { setMode(m); return; }
     if (m === "indiv") { state = load() || newState(); render(); }
   };
@@ -590,9 +592,14 @@
   // ---------- البداية ----------
   $("#modeTeam").addEventListener("click", () => setMode("team"));
   $("#modeIndiv").addEventListener("click", () => setMode("indiv"));
+  $("#modeList").addEventListener("click", () => setMode("list"));
 
-  let initialMode = "team";
-  try { initialMode = SinjimStore.getItem(MODE_KEY) === "indiv" ? "indiv" : "team"; } catch (e) {}
+  function readMode() {
+    let m = "team";
+    try { m = SinjimStore.getItem(MODE_KEY); } catch (e) {}
+    return m === "indiv" || m === "list" ? m : "team";
+  }
+  const initialMode = readMode();
   window.indivReset = backToSetup;
   listenAnswers();
   setMode(initialMode);

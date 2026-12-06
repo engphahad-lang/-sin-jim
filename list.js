@@ -1,0 +1,313 @@
+(function () {
+  "use strict";
+
+  // وضع «اللسته»: ٦ قوائم توب ١٠ لكل مسابقة، والحكم من جواله يحدد مين قال كل إجابة
+  const KEY = "sinjim-list-v1";
+  const USED_KEY = "sinjim-list-used-v1";
+  const MODE_KEY = "sinjim-mode";
+  const ROUNDS = 6;
+  const TIMER = 90;
+  const VIEW = window.SINJIM_VIEW;
+  const V = window.SINJIM_V || "";
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const DB = () => window.SinjimDB;
+  const ROOM = () => window.SINJIM_CODE;
+
+  function newState() {
+    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false };
+  }
+  function load() {
+    try { const s = JSON.parse(SinjimStore.getItem(KEY)); return s && s.step ? s : null; } catch (e) { return null; }
+  }
+  function save() { try { SinjimStore.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  let state = load() || newState();
+
+  let bank = [];
+  let bankErr = "";
+  let rows = [];            // صفوف الحكم للسؤال الحالي: [{player, choice}]
+  let judgeJoined = false;
+  let qrAdded = false;
+
+  fetch("data/lists.json?v=" + V, { cache: "no-cache" })
+    .then((r) => r.json()).then((j) => { bank = j; render(); })
+    .catch(() => { bankErr = "ما قدر يحمّل ملف القوائم"; render(); });
+
+  function shuffle(a) {
+    const r = a.slice();
+    for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+    return r;
+  }
+  function usedIds() {
+    try { const u = JSON.parse(SinjimStore.getItem(USED_KEY)); return Array.isArray(u) ? u : []; } catch (e) { return []; }
+  }
+
+  // ---------- التقاط إجابات الحكم ----------
+  const qkey = (idx) => "L|" + state.gid + "|" + idx;
+  async function refreshRows() {
+    const db = DB();
+    if (!db || !state.gid || state.step === "setup") return;
+    const k = state.step === "wait" ? qkey("join") : qkey(state.idx);
+    const r = await db.from("answers").select("player,choice").eq("room", ROOM()).eq("qkey", k);
+    if (r.error) return;
+    if (state.step === "wait") {
+      judgeJoined = (r.data || []).length > 0;
+      if (judgeJoined && VIEW === "ctrl") { state.step = "play"; state.idx = 0; startDeadline(); save(); render(); }
+      return;
+    }
+    rows = r.data || [];
+    drawBoardOnly();
+  }
+  function listen() {
+    const db = DB();
+    if (!db || !ROOM()) return;
+    db.channel("lst-" + ROOM())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "answers", filter: "room=eq." + ROOM() },
+        () => { if (document.body.dataset.mode === "list") refreshRows(); })
+      .subscribe();
+  }
+
+  // قيمة كل إجابة: -1 مخفية، 0 معروضة بدون فريق، 1 / 2 الفريق
+  function effective(idx) {
+    const out = {};
+    if (idx === state.idx) rows.forEach((r) => {
+      const m = /^a(\d+)$/.exec(r.player);
+      if (m) out[+m[1]] = r.choice;
+    });
+    const man = state.manual[idx] || {};
+    Object.keys(man).forEach((k) => { out[+k] = man[k]; });
+    return out;
+  }
+  function totals() {
+    const t = [0, 0];
+    const add = (map) => Object.keys(map).forEach((k) => {
+      const v = map[k];
+      if (v === 1 || v === 2) t[v - 1] += (+k + 1) * 100;
+    });
+    Object.keys(state.res).forEach((i) => add(state.res[i]));
+    if (state.step === "play") add(effective(state.idx));
+    return t;
+  }
+
+  // ---------- التدفق ----------
+  function startDeadline() { state.deadline = Date.now() + TIMER * 1000; }
+  function setup() {
+    const used = new Set(usedIds());
+    let pool = bank.filter((l) => !used.has(l.id));
+    if (pool.length < ROUNDS) { pool = bank.slice(); try { SinjimStore.setItem(USED_KEY, "[]"); } catch (e) {} }
+    return shuffle(pool).slice(0, ROUNDS);
+  }
+  function startGame() {
+    const lists = setup();
+    if (lists.length < 1) return;
+    try { SinjimStore.setItem(USED_KEY, JSON.stringify(usedIds().concat(lists.map((l) => l.id)))); } catch (e) {}
+    state = { ...state, step: "wait", gid: String(Date.now()), lists, idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false };
+    rows = []; judgeJoined = false;
+    save(); render();
+  }
+  function skipJudge() {
+    state.step = "play"; state.idx = 0; state.noJudge = true; startDeadline(); save(); render();
+  }
+  function nextQ() {
+    state.res[state.idx] = Object.fromEntries(Object.entries(effective(state.idx)).filter(([, v]) => v === 1 || v === 2));
+    rows = [];
+    if (state.idx + 1 >= state.lists.length) { state.step = "done"; state.deadline = 0; }
+    else { state.idx += 1; startDeadline(); }
+    save(); render();
+    if (state.step === "play") refreshRows();
+  }
+  function cycle(k) {
+    const cur = effective(state.idx)[k];
+    const order = [-1, 1, 2, 0];
+    const nxt = order[(order.indexOf(cur === undefined ? -1 : cur) + 1) % 4];
+    state.manual[state.idx] = state.manual[state.idx] || {};
+    state.manual[state.idx][k] = nxt;
+    save(); drawBoardOnly(); drawScores();
+  }
+
+  // ---------- الرسم ----------
+  function qrUrl() { return location.origin + location.pathname + "?room=" + ROOM() + "&view=player&role=judge"; }
+  function drawQR() {
+    const box = $("#lQR");
+    if (!box) return;
+    if (!window.QRCode) {
+      if (!qrAdded) {
+        qrAdded = true;
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.onload = () => { qrAdded = false; drawQR(); };
+        document.body.appendChild(s);
+      }
+      return;
+    }
+    const url = qrUrl();
+    if (box.dataset.url === url) return;
+    box.dataset.url = url; box.innerHTML = "";
+    new window.QRCode(box, { text: url, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
+  }
+  function scoreBar() {
+    const t = totals();
+    return `<div class="l-scores">
+      <div class="l-team t1"><span>${esc(state.names[0])}</span><b id="lS1">${t[0]}</b></div>
+      <div class="l-team t2"><span>${esc(state.names[1])}</span><b id="lS2">${t[1]}</b></div>
+    </div>`;
+  }
+  function drawScores() {
+    const t = totals();
+    const a = $("#lS1"), b = $("#lS2");
+    if (a) a.textContent = t[0];
+    if (b) b.textContent = t[1];
+  }
+  function boardHtml() {
+    const q = state.lists[state.idx];
+    const eff = effective(state.idx);
+    const all = !!state.showAll[state.idx];
+    return q.answers.map((a, k) => {
+      const v = eff[k] === undefined ? -1 : eff[k];
+      const shown = v >= 0;
+      const cls = shown ? (v === 1 ? "t1" : v === 2 ? "t2" : "seen") : (all ? "miss" : "hid");
+      return `<div class="l-row ${cls}" data-k="${k}">
+        <span class="l-pts">${(k + 1) * 100}</span>
+        <span class="l-ans">${shown || all ? esc(a) : "؟؟؟"}</span>
+        ${v === 1 || v === 2 ? `<span class="l-who">${esc(state.names[v - 1])}</span>` : ""}
+      </div>`;
+    }).join("");
+  }
+  function drawBoardOnly() {
+    const b = $("#lBoard");
+    if (b && state.step === "play" && state.lists[state.idx]) b.innerHTML = boardHtml();
+    drawScores();
+  }
+  function timerText() {
+    if (!state.deadline) return "";
+    return Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+  }
+  setInterval(() => {
+    const t = $("#lTimer");
+    if (!t) return;
+    const s = timerText();
+    t.textContent = s;
+    t.classList.toggle("low", s !== "" && s <= 10);
+  }, 500);
+
+  function render() {
+    const root = $("#listScreen");
+    if (!root) return;
+    const ctrl = VIEW === "ctrl";
+    if (bankErr) { root.innerHTML = `<p class="warn">${esc(bankErr)}</p>`; return; }
+
+    if (state.step === "setup") {
+      root.innerHTML = `
+        <div class="ind-setup">
+          <h2 class="ind-title">اللسته</h2>
+          <p class="ind-sub">${ROUNDS} قوائم توب ١٠ — كل إجابة لها نقاط من ١٠٠ (الأسهل) إلى ١٠٠٠ (الأصعب) — والحكم يحدد من جواله مين قال الإجابة</p>
+          ${ctrl ? `
+          <div class="names">
+            <label>الفريق الأول <input id="lN1" maxlength="20" value="${esc(state.names[0])}"></label>
+            <label>الفريق الثاني <input id="lN2" maxlength="20" value="${esc(state.names[1])}"></label>
+          </div>
+          <p class="ind-sub">متوفر ${bank.length} قائمة</p>
+          <button class="primary" data-act="start" ${bank.length ? "" : "disabled"}>ابدأ — اعرض كود الحكم</button>` : ""}
+        </div>`;
+    } else if (state.step === "wait") {
+      root.innerHTML = `
+        <div class="ind-setup l-wait">
+          ${scoreBar()}
+          <h2 class="ind-title">انتظار الحكم</h2>
+          <p class="ind-sub">اختاروا شخص محايد يكون الحكم. يمسح الكود بجواله ويختار الإجابات الصحيحة وينسبها للفريق اللي قالها.</p>
+          <div id="lQR" class="qr big"></div>
+          <b class="ans-code">${esc(ROOM() || "")}</b>
+          <p class="ind-sub">أول ما يدخل الحكم تبدأ أول قائمة تلقائياً</p>
+          ${ctrl ? `<button class="ghost small" data-act="nojudge">بدون حكم (أنا أتحكم يدوياً)</button>` : ""}
+        </div>`;
+      drawQR();
+    } else if (state.step === "play") {
+      const q = state.lists[state.idx];
+      const last = state.idx + 1 >= state.lists.length;
+      const allShown = !!state.showAll[state.idx];
+      root.innerHTML = `
+        <div class="ind-play l-play">
+          ${scoreBar()}
+          <div class="ind-head">
+            <span>قائمة ${state.idx + 1} من ${state.lists.length}</span>
+            <span class="l-timer"><span id="lTimer" class="timer">${timerText()}</span></span>
+          </div>
+          <p class="qtext l-title">${esc(q.title)}</p>
+          <div id="lBoard" class="l-board">${boardHtml()}</div>
+          ${ctrl ? `<div class="l-actions">
+            <button class="ghost small" data-act="timer">إعادة المؤقت</button>
+            ${allShown ? "" : `<button class="ghost" data-act="showall">اظهر كل الإجابات</button>`}
+            <button class="primary" data-act="next">${last ? "عرض النتيجة" : "القائمة التالية"}</button>
+          </div>
+          <p class="hint2">اضغط على أي إجابة لتغيير حالتها: الفريق الأول ← الفريق الثاني ← عرض فقط ← إخفاء (تصحيح لأي خطأ من الحكم)</p>` : ""}
+        </div>`;
+      refreshRows();
+    } else {
+      const t = totals();
+      const win = t[0] === t[1] ? -1 : (t[0] > t[1] ? 0 : 1);
+      root.innerHTML = `
+        <div class="ind-done">
+          <h2 class="ind-title">النتيجة النهائية</h2>
+          ${scoreBar()}
+          <p class="pl-big l-win">${win < 0 ? "تعادل" : "🏆 الفائز: " + esc(state.names[win])}</p>
+          ${ctrl ? `<button class="primary" data-act="again">لعبة جديدة</button>` : ""}
+        </div>`;
+    }
+  }
+
+  // ---------- الأحداث ----------
+  const root = $("#listScreen");
+  root.addEventListener("click", (e) => {
+    const row = e.target.closest(".l-row");
+    if (row && VIEW === "ctrl" && state.step === "play") { cycle(+row.dataset.k); return; }
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled || VIEW !== "ctrl") return;
+    const a = b.dataset.act;
+    if (a === "start") startGame();
+    else if (a === "nojudge") skipJudge();
+    else if (a === "next") nextQ();
+    else if (a === "timer") { startDeadline(); save(); }
+    else if (a === "showall") { state.showAll[state.idx] = true; save(); render(); }
+    else if (a === "again") reset();
+  });
+  root.addEventListener("input", (e) => {
+    if (e.target.id === "lN1") state.names[0] = e.target.value || "الفريق الأول";
+    else if (e.target.id === "lN2") state.names[1] = e.target.value || "الفريق الثاني";
+    else return;
+    save();
+  });
+  function reset() {
+    state = { ...newState(), names: state.names };
+    rows = []; save(); render();
+  }
+  window.listReset = reset;
+
+  const prevRemote = window.onRemoteUpdate;
+  window.onRemoteUpdate = function () {
+    if (typeof prevRemote === "function") prevRemote();
+    if (document.body.dataset.mode !== "list") return;
+    if (VIEW === "ctrl") return;
+    const prevIdx = state.idx, prevStep = state.step, prevGid = state.gid;
+    state = load() || newState();
+    if (state.idx !== prevIdx || state.step !== prevStep || state.gid !== prevGid) rows = [];
+    render();
+    if (state.step === "play" || state.step === "wait") refreshRows();
+  };
+  window.listOnMode = function (m) {
+    if (m !== "list") return;
+    state = VIEW === "ctrl" ? state : (load() || newState());
+    render();
+    if (state.step === "wait" || state.step === "play") refreshRows();
+  };
+
+  // احتياط: لو فاتنا حدث مباشر، نفحص دخول الحكم كل ٣ ثواني
+  setInterval(() => {
+    if (document.body.dataset.mode === "list" && state.step === "wait") refreshRows();
+  }, 3000);
+
+  listen();
+  if (document.body.dataset.mode === "list") window.listOnMode("list");
+})();
