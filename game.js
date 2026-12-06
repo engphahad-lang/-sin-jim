@@ -252,6 +252,8 @@
 
     const img = $("#qImg");
     if (q.image) {
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.classList.add("hidden");
       img.src = q.image;
       img.classList.remove("hidden");
     } else {

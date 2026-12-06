@@ -444,7 +444,7 @@
             <button id="iTimerBtn" class="ghost small" data-act="timer">⏸</button>
             <span id="iTimer" class="timer">${timerLeft}</span>
           </div>` : ""}
-        ${qs.img ? `<img class="qimg" src="${esc(qs.img)}" alt="">` : ""}
+        ${qs.img ? `<img class="qimg" referrerpolicy="no-referrer" src="${esc(qs.img)}" alt="" onerror="this.style.display='none'">` : ""}
         <p class="qtext">${esc(q.question)}</p>
         <div class="opt-list">${opts}</div>
         ${qr}

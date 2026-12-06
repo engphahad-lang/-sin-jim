@@ -83,7 +83,7 @@
       } else if (state.tieIdx && !state.tieIdx.includes(i)) {
         html += msg("هذا سؤال حسم بين المتعادلين فقط. استنوا النتيجة");
       } else if (state.step === "ask") {
-        if (qs.img) html += `<img class="qimg" src="${esc(qs.img)}" alt="">`;
+        if (qs.img) html += `<img class="qimg" referrerpolicy="no-referrer" src="${esc(qs.img)}" alt="" onerror="this.style.display='none'">`;
         html += `<p class="pl-q">${esc(qs.q)}</p>`;
         if (mine === undefined) {
           html += `<div class="pl-opts">${qs.opts.map((o, c) => `
@@ -93,7 +93,7 @@
           html += msg("تم استلام جوابك ✅ استنوا النتيجة");
         }
       } else {
-        if (qs.img) html += `<img class="qimg" src="${esc(qs.img)}" alt="">`;
+        if (qs.img) html += `<img class="qimg" referrerpolicy="no-referrer" src="${esc(qs.img)}" alt="" onerror="this.style.display='none'">`;
         html += `<p class="pl-q">${esc(qs.q)}</p>`;
         html += `<p class="pl-answer">الجواب الصحيح: ${esc(qs.opts[qs.ci])}</p>`;
         if (mine === undefined) html += msg("ما جاوبت على هذا السؤال");
