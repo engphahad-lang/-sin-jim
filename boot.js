@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206l";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206m";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -180,6 +180,18 @@
     // ---------- القائمة ----------
     const menu = $("#menu");
     $("#btnMenu").addEventListener("click", () => menu.classList.remove("hidden"));
+    // مشاركة رابط الغرفة: نسخ أو مشاركة مباشرة من الجوال
+    async function share(url, title) {
+      try {
+        if (navigator.share) { await navigator.share({ title: title, url: url }); return; }
+      } catch (e) { if (e && e.name === "AbortError") return; }
+      try { await navigator.clipboard.writeText(url); alert("انسخ الرابط وأرسله: تم النسخ ✅\n" + url); }
+      catch (e) { prompt("انسخ الرابط وأرسله:", url); }
+    }
+    const base = location.origin + location.pathname + "?room=" + code + "&view=player";
+    $("#mShare").addEventListener("click", () => share(base, "سين جيم"));
+    $("#mShareJudge").addEventListener("click", () => share(base + "&role=judge", "سين جيم — الحكم"));
+    if (view !== "ctrl") { $("#mShare").classList.add("hidden"); $("#mShareJudge").classList.add("hidden"); }
     $("#mClose").addEventListener("click", () => menu.classList.add("hidden"));
     $("#mExit").addEventListener("click", () => { location.href = location.pathname; });
     $("#mNew").addEventListener("click", () => {
