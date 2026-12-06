@@ -106,9 +106,12 @@
       const disabled = picked || !ready || done;
       const label = picked ? esc(names[team].name) : (ready ? "" : "ما تكفي الأسئلة");
       const cls = ["cat", picked ? "picked t" + team : "", !ready && !picked ? "locked" : ""].join(" ");
-      return `<button class="${cls}" data-cat="${esc(c)}"
+      return `<div class="cat-wrap">
+        <button class="${cls}" data-cat="${esc(c)}"
                 data-r="${Math.floor(i / GRID_COLS)}" data-c="${i % GRID_COLS}"
-                ${disabled ? "disabled" : ""}><span>${esc(c)}</span><small>${label}</small></button>`;
+                ${disabled ? "disabled" : ""}><span>${esc(c)}</span><small>${label}</small></button>
+        <button type="button" class="cat-info" data-info="${esc(c)}" aria-label="نموذج سؤال من فئة ${esc(c)}">!</button>
+      </div>`;
     }).join("");
 
     const el = $("#pickStatus");
@@ -418,6 +421,10 @@
   }
 
   document.addEventListener("keydown", (e) => {
+    if (!$("#sampleModal").classList.contains("hidden")) {
+      if (e.key === "Escape") $("#sampleModal").classList.add("hidden");
+      return;
+    }
     const modalOpen = !$("#qModal").classList.contains("hidden");
 
     if (!modalOpen) {
@@ -450,7 +457,32 @@
   });
 
   // ---------- الأحداث ----------
+  // نموذج سؤال للفئة (علامة التعجب)
+  let sampleCat = "", sampleLast = "";
+  function showSample(cat) {
+    const pool = bank.filter((q) => q.category === cat);
+    if (!pool.length) return;
+    let q = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1) { let n = 0; while (q.id === sampleLast && n++ < 10) q = pool[Math.floor(Math.random() * pool.length)]; }
+    sampleCat = cat; sampleLast = q.id;
+    $("#sCat").textContent = cat;
+    $("#sPts").textContent = q.points;
+    $("#sText").textContent = q.question;
+    $("#sAnswer").textContent = q.answer;
+    $("#sAnswer").classList.add("hidden");
+    $("#sShow").classList.remove("hidden");
+    const img = $("#sImg");
+    if (q.image) { img.src = q.image; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
+    $("#sampleModal").classList.remove("hidden");
+  }
+  $("#sShow").addEventListener("click", () => { $("#sAnswer").classList.remove("hidden"); $("#sShow").classList.add("hidden"); });
+  $("#sAnother").addEventListener("click", () => showSample(sampleCat));
+  $("#sClose").addEventListener("click", () => $("#sampleModal").classList.add("hidden"));
+  $("#sampleModal").addEventListener("click", (e) => { if (e.target.id === "sampleModal") $("#sampleModal").classList.add("hidden"); });
+
   $("#catGrid").addEventListener("click", (e) => {
+    const info = e.target.closest(".cat-info");
+    if (info) { showSample(info.dataset.info); return; }
     const b = e.target.closest(".cat");
     if (!b || b.disabled) return;
     if (state.picks.length >= PICKS_EACH * 2) return;

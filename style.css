@@ -447,3 +447,16 @@ button.none { background: #555a88; }
 .credit { text-align: center; font-size: 11px; opacity: .55; margin: 8px 0 0; }
 .credit a { color: inherit; }
 body.tv .credit { display: none; }
+
+/* علامة التعجب على الفئة: نموذج سؤال */
+.cat-wrap { position: relative; display: flex; }
+.cat-wrap .cat { flex: 1; }
+.cat-info {
+  position: absolute; top: 6px; left: 6px;
+  width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  border: 2px solid var(--gold); background: rgba(0,0,0,.35); color: var(--gold);
+  font-weight: 900; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.cat-info:hover { background: var(--gold); color: #1a1a2e; }
+body.tv .cat-info { display: none; }
+.sample-note { text-align: center; font-size: 12px; opacity: .6; margin: 4px 0; }

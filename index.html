@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>سين جيم</title>
-  <link rel="stylesheet" href="style.css?v=20261127b">
-  <link rel="stylesheet" href="indiv.css?v=20261127b">
+  <link rel="stylesheet" href="style.css?v=20261206a">
+  <link rel="stylesheet" href="indiv.css?v=20261206a">
 </head>
 <body>
   <header class="top">
@@ -79,6 +79,23 @@
     </div>
   </div>
 
+  <!-- نموذج سؤال من الفئة -->
+  <div id="sampleModal" class="overlay hidden">
+    <div class="card q-card">
+      <div class="q-head">
+        <span id="sCat" class="q-cat"></span>
+        <span id="sPts" class="q-pts"></span>
+      </div>
+      <p class="sample-note">نموذج من أسئلة الفئة (مثال فقط، ما يُحسب)</p>
+      <img id="sImg" class="qimg hidden" alt="">
+      <p id="sText" class="qtext"></p>
+      <p id="sAnswer" class="qanswer hidden"></p>
+      <button id="sShow" class="primary">اظهر الإجابة</button>
+      <button id="sAnother" class="ghost small">نموذج ثاني</button>
+      <button id="sClose" class="ghost small">إغلاق</button>
+    </div>
+  </div>
+
   <!-- القائمة -->
   <div id="menu" class="overlay hidden">
     <div class="card menu-card">
@@ -102,8 +119,8 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261127b"></script>
+  <script src="config.js?v=20261206a"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="boot.js?v=20261127b"></script>
+  <script src="boot.js?v=20261206a"></script>
 </body>
 </html>
