@@ -16,8 +16,10 @@
   }[c]));
 
   // ---------- البيانات ----------
+  // فئات ما تظهر في المسابقة الفردية
+  const SOLO_SKIP = new Set(["ولا كلمة", "مسيرة لاعب", "عيون اللاعب", "من هذا اللاعب؟", "جماد نبات إنسان"]);
   const bank = (window.QUESTIONS || [])
-    .filter((q) => q && q.category && q.points && q.question && q.answer && q.category !== "ولا كلمة")
+    .filter((q) => q && q.category && q.points && q.question && q.answer && !SOLO_SKIP.has(q.category))
     .map((q) => ({ ...q, id: q.category + "|" + q.points + "|" + q.question }));
   const byId = {};
   bank.forEach((q) => { byId[q.id] = q; });
@@ -106,7 +108,7 @@
   const DIST = {};
   const CORR = {};   // نص مختصر للجواب الصح (عمود خامس اختياري)
   try {
-    fetch("data/distractors.txt?v=20261206v", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206u", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {
