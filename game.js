@@ -91,6 +91,28 @@
   }
 
   // ---------- شاشة اختيار الفئات ----------
+  const CAT_ICONS = {
+    "الكويت": { img: "data/icons/kw.svg", bg: "#0b3d2e" },
+    "معلومات دينية": { e: "🕌", bg: "#1d4d3a" },
+    "قصص الأنبياء": { e: "🌙", bg: "#2d3a6b" },
+    "الجغرافيا": { e: "🗺️", bg: "#1f5a73" },
+    "معلومات عامة": { e: "💡", bg: "#6b4a1d" },
+    "الدول": { e: "🌍", bg: "#1b4f8a" },
+    "كأس العالم": { e: "🏆", bg: "#7a5a10" },
+    "تشكيلات": { e: "⚽", bg: "#1b6b3a" },
+    "رقم اللاعب": { e: "👕", bg: "#5a2a7a" },
+    "مسيرة لاعب": { e: "👟", bg: "#7a3a1b" },
+    "عيون اللاعب": { e: "👀", bg: "#3a3a5a" },
+    "القرآن الكريم": { e: "📖", bg: "#14503a" },
+    "جماد نبات إنسان": { e: "🔤", bg: "#6b2a4a" },
+    "ولا كلمة": { e: "🤫", bg: "#7a1b3a" },
+  };
+  function catIcon(c) {
+    const i = CAT_ICONS[c] || { e: "❓", bg: "#2a2f66" };
+    const inner = i.img ? `<img src="${i.img}" alt="">` : `<b>${i.e}</b>`;
+    return `<i class="cat-ico" style="background:${i.bg}">${inner}</i>`;
+  }
+
   function renderPick() {
     const names = state.teams;
     $("#t1").value = names[0].name;
@@ -109,7 +131,7 @@
       return `<div class="cat-wrap">
         <button class="${cls}" data-cat="${esc(c)}"
                 data-r="${Math.floor(i / GRID_COLS)}" data-c="${i % GRID_COLS}"
-                ${disabled ? "disabled" : ""}><span>${esc(c)}</span><small>${label}</small></button>
+                ${disabled ? "disabled" : ""}>${catIcon(c)}<span>${esc(c)}</span><small>${label}</small></button>
         <button type="button" class="cat-info" data-info="${esc(c)}" aria-label="نموذج سؤال من فئة ${esc(c)}">!</button>
       </div>`;
     }).join("");
