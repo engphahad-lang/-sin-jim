@@ -1,4 +1,4 @@
-"""فئة «من هذا اللاعب؟»: صورة اللاعب (تُحمَّل من media.api-sports.io) والمشارك يجاوب اسمه.
+"""فئة «عيون اللاعب»: صورة اللاعب مغطاة ما عدا العيون (تُحمَّل من media.api-sports.io) والمشارك يجاوب اسمه.
 القوائم والأرقام من renderfoot.com (موسم 2026/27). الاستخدام: python3 tools/build_players.py
 """
 import collections, pathlib, random
@@ -23,7 +23,7 @@ chosen += by[600][:need]
 # نص السؤال (فريد لكل نقاط)
 seen, final = set(), []
 for r in chosen:
-    t = f"من هذا اللاعب؟ (يلعب في {r['club']}، رقم القميص {r['num']})"
+    t = f"من صاحب هذه العيون؟ (يلعب في {r['club']}، رقم القميص {r['num']})"
     if (r["pts"], t) in seen: continue
     seen.add((r["pts"], t)); r["text"] = t; final.append(r)
 pool = collections.defaultdict(list)
@@ -34,13 +34,15 @@ for r in final:
     if len(w) < 3:
         others = [x for x in allnames if x != r["name"] and x not in w]; random.shuffle(others); w += others[:3 - len(w)]
     r["wrong"] = w
-sql = ["-- فئة «من هذا اللاعب؟»: صور اللاعبين (تُحمَّل من media.api-sports.io) — موسم 2026/27 من renderfoot.com",
-       "insert into public.categories (name, sort_order) values ('من هذا اللاعب؟', 19) on conflict (name) do nothing;",
+sql = ["-- فئة «عيون اللاعب»: صور اللاعبين (تُحمَّل من media.api-sports.io) — موسم 2026/27 من renderfoot.com",
        "delete from public.questions where category = 'من هذا اللاعب؟';",
+       "delete from public.categories where name = 'من هذا اللاعب؟';",
+       "insert into public.categories (name, sort_order) values ('عيون اللاعب', 19) on conflict (name) do nothing;",
+       "delete from public.questions where category = 'عيون اللاعب';",
        "insert into public.questions (category, points, question, answer, image_url) values"]
-sql.append(",\n".join(f"  ('من هذا اللاعب؟', {r['pts']}, $q${r['text']}$q$, $q${r['name']}$q$, 'https://media.api-sports.io/football/players/{r['id']}.png')" for r in final) + ";")
+sql.append(",\n".join(f"  ('عيون اللاعب', {r['pts']}, $q${r['text']}$q$, $q${r['name']}$q$, 'https://media.api-sports.io/football/players/{r['id']}.png#eyes{ {200:1,400:2,600:3}[r['pts']] }')" for r in final) + ";")
 (root / "data/players.sql").write_text("\n".join(sql) + "\n", encoding="utf-8")
-dl = [l for l in (root / "data/distractors.txt").read_text(encoding="utf-8").splitlines() if not l.startswith("من هذا اللاعب؟ (يلعب في")]
+dl = [l for l in (root / "data/distractors.txt").read_text(encoding="utf-8").splitlines() if not l.startswith(("من هذا اللاعب؟ (يلعب في", "من صاحب هذه العيون؟ (يلعب في"))]
 dl += ["\t".join([r["text"]] + r["wrong"]) for r in final]
 (root / "data/distractors.txt").write_text("\n".join(dl) + "\n", encoding="utf-8")
 print(len(final), collections.Counter(r["pts"] for r in final))

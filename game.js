@@ -254,6 +254,7 @@
     if (q.image) {
       img.referrerPolicy = "no-referrer";
       img.onerror = () => img.classList.add("hidden");
+      img.classList.remove("unmasked");
       img.src = q.image;
       img.classList.remove("hidden");
     } else {
@@ -277,6 +278,7 @@
 
   function showReveal() {
     stopTimer();
+    $("#qImg").classList.add("unmasked");
     $("#qAnswer").classList.remove("hidden");
     $("#revealBtn").classList.add("hidden");
     renderAward();
@@ -474,10 +476,10 @@
     $("#sAnswer").classList.add("hidden");
     $("#sShow").classList.remove("hidden");
     const img = $("#sImg");
-    if (q.image) { img.src = q.image; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
+    if (q.image) { img.classList.remove("unmasked"); img.src = q.image; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
     $("#sampleModal").classList.remove("hidden");
   }
-  $("#sShow").addEventListener("click", () => { $("#sAnswer").classList.remove("hidden"); $("#sShow").classList.add("hidden"); });
+  $("#sShow").addEventListener("click", () => { $("#sImg").classList.add("unmasked"); $("#sAnswer").classList.remove("hidden"); $("#sShow").classList.add("hidden"); });
   $("#sAnother").addEventListener("click", () => showSample(sampleCat));
   $("#sClose").addEventListener("click", () => $("#sampleModal").classList.add("hidden"));
   $("#sampleModal").addEventListener("click", (e) => { if (e.target.id === "sampleModal") $("#sampleModal").classList.add("hidden"); });

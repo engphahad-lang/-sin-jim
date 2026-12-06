@@ -463,3 +463,14 @@ body.tv .cat-info { display: none; }
 
 /* صور اللاعبين (PNG شفافة) */
 .qimg[src*="api-sports"]{background:linear-gradient(160deg,#e9eefc,#fff);border-radius:18px;padding:6px 14px}
+
+/* فئة «عيون اللاعب»: الصورة مغطاة ما عدا شريط العيون (يتغير حسب مستوى الصعوبة) */
+.qimg[src*="#eyes"]:not(.unmasked) {
+  --eye-top: 30%; --eye-bot: 50%;
+  background: none !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--eye-top), #000 var(--eye-top), #000 var(--eye-bot), transparent var(--eye-bot));
+  mask-image: linear-gradient(to bottom, transparent var(--eye-top), #000 var(--eye-top), #000 var(--eye-bot), transparent var(--eye-bot));
+}
+.qimg[src$="#eyes1"]:not(.unmasked) { --eye-top: 20%; --eye-bot: 62%; }
+.qimg[src$="#eyes2"]:not(.unmasked) { --eye-top: 27%; --eye-bot: 53%; }
+.qimg[src$="#eyes3"]:not(.unmasked) { --eye-top: 33%; --eye-bot: 47%; }
