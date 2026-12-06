@@ -16,7 +16,7 @@
   const box = document.getElementById("jdBody");
 
   let rows = [];          // إجابات السؤال الحالي من الحكم وغيره
-  let pending = null;     // الإجابة المختارة بانتظار تحديد الفريق
+  let sel = null;         // الفريق المختار من الحكم (null = صاحب الدور)
   let joinedGid = null;
   let busy = false;
 
@@ -64,39 +64,36 @@
       </button>`;
     }).join("");
 
-    let sheet = "";
-    if (pending !== null && q.answers[pending] !== undefined) {
-      sheet = `<div class="jd-sheet">
-        <p>${esc(q.answers[pending])} — ${(pending + 1) * 100}</p>
-        <button class="b1" data-t="1">${esc(s.names[0])}</button>
-        <button class="b2" data-t="2">${esc(s.names[1])}</button>
-        <button class="ghost" data-t="0">عرض فقط (بدون نقاط)</button>
-        <button class="ghost" data-t="x">إلغاء</button>
-      </div>`;
-    }
+    const cur = sel === null ? (s.turn || 0) + 1 : sel;
+    const teams = `<div class="jd-teams">
+      <button class="jd-team b1 ${cur === 1 ? "on" : ""}" data-sel="1">${esc(s.names[0])}${(s.turn || 0) === 0 ? " ⏱" : ""}</button>
+      <button class="jd-team b2 ${cur === 2 ? "on" : ""}" data-sel="2">${esc(s.names[1])}${(s.turn || 0) === 1 ? " ⏱" : ""}</button>
+    </div>
+    <button class="jd-none ${cur === 0 ? "on" : ""}" data-sel="0">عرض الإجابة بدون نقاط</button>`;
     box.innerHTML = `
       <p class="pl-msg">قائمة ${s.idx + 1} من ${s.lists.length}</p>
       <p class="jd-q">${esc(q.title)}</p>
-      ${rowsHtml}${sheet}<div style="height:${sheet ? 260 : 0}px"></div>`;
+      <p class="pl-msg">١) اختر الفريق (الأزرق أو البرتقالي) ٢) اضغط على الإجابة اللي قالها</p>
+      ${teams}
+      ${rowsHtml}`;
   }
 
   box.addEventListener("click", async (e) => {
     const s = load();
     if (!s || s.step !== "play") return;
+    const t = e.target.closest("[data-sel]");
+    if (t) { sel = +t.dataset.sel; render(); return; }
     const row = e.target.closest(".jd-row");
-    if (row && !row.disabled) { pending = +row.dataset.k; render(); return; }
-    const b = e.target.closest("[data-t]");
-    if (!b || busy || pending === null) return;
-    const t = b.dataset.t;
-    if (t === "x") { pending = null; render(); return; }
+    if (!row || row.disabled || busy) return;
+    const k = +row.dataset.k;
+    const team = sel === null ? (s.turn || 0) + 1 : sel;
     busy = true;
-    const k = pending;
     const r = await DB.from("answers").upsert(
-      { room: ROOM, qkey: qkey(s, s.idx), player: "a" + k, choice: +t },
+      { room: ROOM, qkey: qkey(s, s.idx), player: "a" + k, choice: team },
       { onConflict: "room,qkey,player", ignoreDuplicates: true });
     busy = false;
-    pending = null;
-    if (r.error) box.insertAdjacentHTML("afterbegin", `<p class="pl-msg">ما انحفظت، جرّب مرة ثانية</p>`);
+    sel = null;
+    if (r.error) box.insertAdjacentHTML("afterbegin", `<p class="pl-msg">ما انحفظت، جرّب مرة ثانية: ${esc(r.error.message)}</p>`);
     await refresh();
     render();
   });
@@ -110,7 +107,7 @@
   window.onRemoteUpdate = function () {
     const s = load();
     const k = s ? s.gid + "|" + s.idx + "|" + s.step : "";
-    if (k !== lastKey) { lastKey = k; rows = []; pending = null; }
+    if (k !== lastKey) { lastKey = k; rows = []; sel = null; }
     render();
     refresh();
   };

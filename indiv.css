@@ -349,3 +349,13 @@ body.tv .l-row { cursor: default; }
 .jd-sheet button { padding: 14px; font-size: 18px; border-radius: 12px; }
 .jd-sheet .b1 { background: #1f6fe0; }
 .jd-sheet .b2 { background: #d9531e; }
+
+.l-team.on { outline: 4px solid #ffd84d; box-shadow: 0 0 18px rgba(255,216,77,.6); }
+#lTurn { font-weight: 900; color: #ffd84d; }
+.jd-teams { display: flex; gap: 10px; margin-bottom: 8px; }
+.jd-team { flex: 1; padding: 16px; font-size: 20px; font-weight: 900; border-radius: 14px; opacity: .55; }
+.jd-team.on { opacity: 1; outline: 4px solid #ffd84d; }
+.jd-team.b1 { background: #1f6fe0; }
+.jd-team.b2 { background: #d9531e; }
+.jd-none { width: 100%; padding: 10px; border-radius: 10px; margin-bottom: 10px; background: #3a3f78; opacity: .6; }
+.jd-none.on { opacity: 1; outline: 3px solid #ffd84d; }

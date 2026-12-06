@@ -6,7 +6,7 @@
   const USED_KEY = "sinjim-list-used-v1";
   const MODE_KEY = "sinjim-mode";
   const ROUNDS = 6;
-  const TIMER = 90;
+  const TIMER = 30;   // ثواني لكل فريق
   const VIEW = window.SINJIM_VIEW;
   const V = window.SINJIM_V || "";
 
@@ -18,7 +18,7 @@
   const ROOM = () => window.SINJIM_CODE;
 
   function newState() {
-    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false };
+    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [] };
   }
   function load() {
     try { const s = JSON.parse(SinjimStore.getItem(KEY)); return s && s.step ? s : null; } catch (e) { return null; }
@@ -105,7 +105,7 @@
     const lists = setup();
     if (lists.length < 1) return;
     try { SinjimStore.setItem(USED_KEY, JSON.stringify(usedIds().concat(lists.map((l) => l.id)))); } catch (e) {}
-    state = { ...state, step: "wait", gid: String(Date.now()), lists, idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false };
+    state = { ...state, step: "wait", gid: String(Date.now()), lists, idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [] };
     rows = []; judgeJoined = false;
     save(); render();
   }
@@ -116,7 +116,7 @@
     state.res[state.idx] = Object.fromEntries(Object.entries(effective(state.idx)).filter(([, v]) => v === 1 || v === 2));
     rows = [];
     if (state.idx + 1 >= state.lists.length) { state.step = "done"; state.deadline = 0; }
-    else { state.idx += 1; startDeadline(); }
+    else { state.idx += 1; state.turn = state.idx % 2; state.seen = []; startDeadline(); }
     save(); render();
     if (state.step === "play") refreshRows();
   }
@@ -149,11 +149,12 @@
     box.dataset.url = url; box.innerHTML = "";
     new window.QRCode(box, { text: url, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
   }
+  function turnOn(i) { return state.step === "play" && (state.turn || 0) === i ? "on" : ""; }
   function scoreBar() {
     const t = totals();
     return `<div class="l-scores">
-      <div class="l-team t1"><span>${esc(state.names[0])}</span><b id="lS1">${t[0]}</b></div>
-      <div class="l-team t2"><span>${esc(state.names[1])}</span><b id="lS2">${t[1]}</b></div>
+      <div id="lT1" class="l-team t1 ${turnOn(0)}"><span>${esc(state.names[0])}</span><b id="lS1">${t[0]}</b></div>
+      <div id="lT2" class="l-team t2 ${turnOn(1)}"><span>${esc(state.names[1])}</span><b id="lS2">${t[1]}</b></div>
     </div>`;
   }
   function drawScores() {
@@ -161,6 +162,11 @@
     const a = $("#lS1"), b = $("#lS2");
     if (a) a.textContent = t[0];
     if (b) b.textContent = t[1];
+    const x = $("#lT1"), y = $("#lT2");
+    if (x) x.classList.toggle("on", !!turnOn(0));
+    if (y) y.classList.toggle("on", !!turnOn(1));
+    const tn = $("#lTurn");
+    if (tn && state.step === "play") tn.textContent = "الدور: " + state.names[state.turn || 0];
   }
   function boardHtml() {
     const q = state.lists[state.idx];
@@ -177,9 +183,26 @@
       </div>`;
     }).join("");
   }
+  // المضيف فقط: إذا انكشفت إجابة جديدة ينتقل الدور للفريق الثاني ويعاد المؤقت
+  function checkProgress() {
+    if (VIEW !== "ctrl" || state.step !== "play") return;
+    const eff = effective(state.idx);
+    const keys = Object.keys(eff).filter((k) => eff[k] >= 0);
+    const seen = state.seen || [];
+    const fresh = keys.filter((k) => seen.indexOf(k) < 0);
+    const changed = fresh.length || keys.length !== seen.length;
+    if (!changed) return;
+    if (fresh.length) {
+      const v = eff[fresh[fresh.length - 1]];
+      if (v === 1) state.turn = 1; else if (v === 2) state.turn = 0;
+      startDeadline();
+    }
+    state.seen = keys;
+    save();
+  }
   function drawBoardOnly() {
     const b = $("#lBoard");
-    if (b && state.step === "play" && state.lists[state.idx]) b.innerHTML = boardHtml();
+    if (b && state.step === "play" && state.lists[state.idx]) { checkProgress(); b.innerHTML = boardHtml(); }
     drawScores();
   }
   function timerText() {
@@ -189,6 +212,10 @@
   setInterval(() => {
     const t = $("#lTimer");
     if (!t) return;
+    if (VIEW === "ctrl" && state.step === "play" && state.deadline && Date.now() > state.deadline && !state.showAll[state.idx]) {
+      state.turn = 1 - (state.turn || 0);   // ما جاوب: الدور للفريق الثاني والوقت يعاد
+      startDeadline(); save(); drawScores();
+    }
     const s = timerText();
     t.textContent = s;
     t.classList.toggle("low", s !== "" && s <= 10);
@@ -235,16 +262,17 @@
           ${scoreBar()}
           <div class="ind-head">
             <span>قائمة ${state.idx + 1} من ${state.lists.length}</span>
+            <span id="lTurn">الدور: ${esc(state.names[state.turn || 0])}</span>
             <span class="l-timer"><span id="lTimer" class="timer">${timerText()}</span></span>
           </div>
           <p class="qtext l-title">${esc(q.title)}</p>
           <div id="lBoard" class="l-board">${boardHtml()}</div>
           ${ctrl ? `<div class="l-actions">
-            <button class="ghost small" data-act="timer">إعادة المؤقت</button>
+            <button class="ghost small" data-act="timer">إعادة المؤقت (٣٠ ث)</button>
             ${allShown ? "" : `<button class="ghost" data-act="showall">اظهر كل الإجابات</button>`}
             <button class="primary" data-act="next">${last ? "عرض النتيجة" : "القائمة التالية"}</button>
           </div>
-          <p class="hint2">اضغط على أي إجابة لتغيير حالتها: الفريق الأول ← الفريق الثاني ← عرض فقط ← إخفاء (تصحيح لأي خطأ من الحكم)</p>` : ""}
+          <p class="hint2">اضغط على أي إجابة لتغيير حالتها: الفريق الأول ← الفريق الثاني ← عرض فقط ← إخفاء (تصحيح لأي خطأ من الحكم). لكل فريق ٣٠ ثانية، وإذا ما جاوب ينتقل الدور للثاني</p>` : ""}
         </div>`;
       refreshRows();
     } else {
