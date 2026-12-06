@@ -443,3 +443,7 @@ button.none { background: #555a88; }
 .pl-rank { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-weight: 800; }
 .pl-rank.me { border: 2px solid var(--gold); }
 .pl-rank b { color: var(--gold); direction: ltr; }
+
+.credit { text-align: center; font-size: 11px; opacity: .55; margin: 8px 0 0; }
+.credit a { color: inherit; }
+body.tv .credit { display: none; }
