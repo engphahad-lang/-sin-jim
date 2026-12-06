@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206a";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206b";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -72,10 +72,20 @@
     }
 
     // الفئات والأسئلة والسجل
+    // Supabase يرجّع 1000 صف كحد أقصى، فنجلب الأسئلة على دفعات
+    async function fetchAllQuestions() {
+      let all = [];
+      for (let from = 0; ; from += 1000) {
+        const r = await sb.from("questions").select("id,category,points,question,answer,image_url").order("id").range(from, from + 999);
+        if (r.error) return r;
+        all = all.concat(r.data || []);
+        if (!r.data || r.data.length < 1000) return { data: all, error: null };
+      }
+    }
     const [catRes, qRes, usedRes] = await Promise.all([
       sb.from("categories").select("name,sort_order").order("sort_order"),
-      sb.from("questions").select("id,category,points,question,answer,image_url"),
-      sb.from("used_questions").select("question_id,questions(category,points,question)")
+      fetchAllQuestions(),
+      sb.from("used_questions").select("question_id,questions(category,points,question)").range(0, 9999)
     ]);
     if (qRes.error) throw qRes.error;
     if (catRes.error) throw catRes.error;
