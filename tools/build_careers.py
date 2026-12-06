@@ -86,26 +86,27 @@ for _,_,_,cl in P:
             r,g,b = colorsys.hls_to_rgb(h, .35, .6); K[c] = ("#%02x%02x%02x" % (int(r*255),int(g*255),int(b*255)), "#ffffff")
             print("لون احتياطي:", c)
 def yr(a, b): return f"{a}–" if b is None else (f"{a}" if a == b else f"{a}–{b}")
+EN = dict(l.strip().split("=", 1) for l in (root / "tools" / "clubs_en.txt").read_text(encoding="utf-8").splitlines() if "=" in l)
 def card(c, a, b):
-    c1, c2 = K[c]
-    return f'''<div class="cl"><svg viewBox="0 0 100 120" width="92" height="110"><defs><clipPath id="c"><path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z"/></clipPath></defs>
-<g clip-path="url(#c)"><rect width="100" height="120" fill="{c1}"/><polygon points="0,70 100,20 100,60 0,110" fill="{c2}" opacity=".9"/><circle cx="50" cy="52" r="15" fill="#fff" opacity=".92"/><text x="50" y="59" text-anchor="middle" font-size="19" font-weight="900" fill="#222">{c[0]}</text></g>
-<path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z" fill="none" stroke="#fff" stroke-width="4"/></svg><div class="n">{c}</div><div class="y">{yr(a,b)}</div></div>'''
+    c1, c2 = K[c]; en = EN[c]
+    return f'''<div class="cl"><svg viewBox="0 0 100 120" width="104" height="125"><defs><clipPath id="c"><path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="100" height="120" fill="{c1}"/><polygon points="0,70 100,20 100,60 0,110" fill="{c2}" opacity=".9"/><circle cx="50" cy="52" r="15" fill="#fff" opacity=".92"/><text x="50" y="59" text-anchor="middle" font-size="22" font-weight="900" fill="#222" font-family="Arial,sans-serif">{en[0].upper()}</text></g>
+<path d="M8 8 H92 V62 Q92 100 50 116 Q8 100 8 62 Z" fill="none" stroke="#fff" stroke-width="4"/></svg><div class="n">{en}</div><div class="y">{yr(a,b)}</div></div>'''
 def html(cl, flag):
     uri = "data:image/svg+xml;base64," + base64.b64encode((FL / f"{flag}.svg").read_bytes()).decode()
-    n = len(cl); cols = n if n <= 5 else (3 if n == 6 else 5 if n <= 10 else 6)
+    n = len(cl); cols = n if n <= 4 else (3 if n in (5, 6) else 4 if n <= 8 else 5 if n <= 10 else 6)
     cards = "".join(card(*x) for x in cl)
     return f'''<html><body style="margin:0"><div style="width:1000px;height:600px;box-sizing:border-box;background:linear-gradient(135deg,#17205a,#0b0f33);position:relative;font-family:'Noto Naskh Arabic','Noto Sans Arabic','DejaVu Sans',Arial,sans-serif;direction:rtl;color:#fff;padding:28px 28px 20px">
 <img src="{uri}" style="position:absolute;top:18px;left:22px;width:62px;height:62px;border-radius:50%;border:3px solid #fff;object-fit:cover">
 <div style="font-size:26px;font-weight:700;text-align:center;color:#ffd35c;margin-bottom:6px">مسيرة لاعب — من هو؟</div>
-<div style="display:grid;grid-template-columns:repeat({cols},1fr);gap:14px 8px;justify-items:center;align-content:center;height:490px">{cards}</div>
-<style>.cl{{text-align:center;width:150px}}.n{{font-size:19px;font-weight:700;margin-top:2px;line-height:1.2}}.y{{font-size:20px;color:#ffd35c;font-weight:700;direction:ltr}}</style></div></body></html>'''
+<div style="direction:ltr;display:grid;grid-template-columns:repeat({cols},1fr);gap:10px 4px;justify-items:center;align-content:center;height:490px">{cards}</div>
+<style>.cl{{text-align:center;width:100%}}.n{{font-size:25px;font-weight:800;margin-top:4px;line-height:1.15;font-family:Arial,'DejaVu Sans',sans-serif;direction:ltr}}.y{{font-size:27px;color:#ffd35c;font-weight:800;direction:ltr;font-family:Arial,'DejaVu Sans',sans-serif;margin-top:2px}}</style></div></body></html>'''
 out = root / "data" / "careers"; out.mkdir(parents=True, exist_ok=True)
 for o in out.glob("career-*.jpg"): o.unlink()
 rows, seen = [], set()
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1000, "height": 600})
+    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1000, "height": 600}, device_scale_factor=1.5)
     for i, (name, flag, pts, cl) in enumerate(P, 1):
         pg.set_content(html(cl, flag)); pg.screenshot(path=str(out / f"career-{i:03d}.jpg"), type="jpeg", quality=84)
         text = f"من هو اللاعب صاحب هذه المسيرة؟ (بدأ عام {cl[0][1]} وله {len(cl)} محطات)"
