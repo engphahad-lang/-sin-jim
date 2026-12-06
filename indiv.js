@@ -17,7 +17,7 @@
 
   // ---------- البيانات ----------
   const bank = (window.QUESTIONS || [])
-    .filter((q) => q && q.category && q.points && q.question && q.answer)
+    .filter((q) => q && q.category && q.points && q.question && q.answer && q.category !== "ولا كلمة")
     .map((q) => ({ ...q, id: q.category + "|" + q.points + "|" + q.question }));
   const byId = {};
   bank.forEach((q) => { byId[q.id] = q; });
@@ -105,7 +105,7 @@
   // الخيارات الخاطئة المكتوبة: سطر لكل سؤال: نص السؤال TAB خاطئ1 TAB خاطئ2 TAB خاطئ3
   const DIST = {};
   try {
-    fetch("data/distractors.txt?v=20261206v", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206w", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {

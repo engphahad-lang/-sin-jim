@@ -242,13 +242,78 @@
     showQuestion();
   }
 
+  // ---------- فئة «ولا كلمة»: الممثل يمسح الكيو آر ويشوف الكلمة بجواله ----------
+  const WORDLESS = "ولا كلمة", WORD_KEY = "sinjim-word-v1", WL_TIME = 60;
+  const isWl = (q) => q && q.category === WORDLESS;
+  function parseWl(q) {
+    const i = q.question.indexOf("|");
+    return i < 0 ? { type: "", word: q.question } : { type: q.question.slice(0, i).trim(), word: q.question.slice(i + 1).trim() };
+  }
+  let wlQrAdded = false, wlPeeking = false;
+  function wlUrl() { return location.origin + location.pathname + "?room=" + window.SINJIM_CODE + "&view=player&role=actor"; }
+  function drawWlQR() {
+    const box = $("#wlQR");
+    if (!window.SINJIM_CODE) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    if (!window.QRCode) {
+      if (!wlQrAdded) {
+        wlQrAdded = true;
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.onload = () => { wlQrAdded = false; drawWlQR(); };
+        document.body.appendChild(s);
+      }
+      return;
+    }
+    const url = wlUrl();
+    if (box.dataset.url === url) return;
+    box.dataset.url = url; box.innerHTML = "";
+    new window.QRCode(box, { text: url, width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M });
+  }
+  function wlInstructions(q) {
+    const w = parseWl(q);
+    return "ولا كلمة" + (w.type ? " — النوع: " + w.type : "") + "\n" +
+      "اختاروا ممثل من فريقكم (غير مكرر)، وهو الوحيد اللي يمسح الكيو آر ويشوف الكلمة. يمثلها بدون أي كلمة وفريقه يخمّن. بعد ما يمسح الكيو آر اضغطوا «جاهز».";
+  }
+  function showWordless(q) {
+    const w = parseWl(q);
+    const ctrl = window.SINJIM_VIEW === "ctrl";
+    $("#qText").textContent = wlInstructions(q);
+    $("#qText").style.whiteSpace = "pre-line";
+    $("#wlBox").classList.remove("hidden");
+    drawWlQR();
+    wlPeeking = false;
+    const local = !window.SINJIM_CODE;
+    $("#wlPeek").classList.toggle("hidden", !(local && ctrl));
+    $("#wlPeek").textContent = "اظهر الكلمة للممثل (بدون غرفة)";
+    $("#wlReady").classList.toggle("hidden", !ctrl);
+    $("#wlReady").disabled = false;
+    stopTimer(); timerLeft = WL_TIME; drawTimer();
+    if (ctrl) {
+      try { SinjimStore.setItem(WORD_KEY, JSON.stringify({ k: current.key + "|" + Date.now(), type: w.type, word: w.word })); } catch (e) {}
+    }
+  }
+  function hideWordless() {
+    $("#wlBox").classList.add("hidden");
+    $("#qText").style.whiteSpace = "";
+    if (window.SINJIM_VIEW === "ctrl") { try { SinjimStore.removeItem(WORD_KEY); } catch (e) {} }
+  }
+  function wlReady() {
+    if (state.active) { state.active.ready = Date.now(); save(); }
+    current.readyStarted = true;
+    $("#wlReady").disabled = true;
+    startTimer(WL_TIME);
+  }
+
   function showQuestion() {
     const q = current.q;
+    hideWordless();
     $("#qCat").textContent = q.category;
     $("#qPts").textContent = q.points;
     $("#qText").textContent = q.question;
     $("#qAnswer").textContent = q.answer;
     $("#qAnswer").classList.add("hidden");
+    $("#qText").style.whiteSpace = "";
 
     const img = $("#qImg");
     if (q.image) {
@@ -266,7 +331,8 @@
     $("#awardBox").classList.add("hidden");
     $("#awardBox").innerHTML = "";
     $("#qModal").classList.remove("hidden");
-    startTimer();
+    if (isWl(q)) { showWordless(q); }
+    else startTimer();
     $("#revealBtn").focus();
   }
 
@@ -278,6 +344,7 @@
 
   function showReveal() {
     stopTimer();
+    if (isWl(current.q)) { const w = parseWl(current.q); $("#qText").textContent = "ولا كلمة" + (w.type ? " — " + w.type : ""); $("#qText").style.whiteSpace = ""; $("#wlBox").classList.add("hidden"); if (window.SINJIM_VIEW === "ctrl") { try { SinjimStore.removeItem(WORD_KEY); } catch (e) {} } }
     $("#qImg").classList.add("unmasked");
     $("#qAnswer").classList.remove("hidden");
     $("#revealBtn").classList.add("hidden");
@@ -330,6 +397,7 @@
 
   function closeQ() {
     stopTimer();
+    hideWordless();
     current = null;
     $("#qModal").classList.add("hidden");
     if (state.active) { state.active = null; save(); }
@@ -347,6 +415,7 @@
       showQuestion();
     }
     current.wrong = a.wrong || [];
+    if (a.ready && !current.readyStarted && isWl(current.q) && !a.revealed) { current.readyStarted = true; startTimer(WL_TIME); }
     if (a.revealed) showReveal();
   }
 
@@ -369,9 +438,9 @@
     if (timerLeft === 0) stopTimer();
     drawTimer();
   }
-  function startTimer() {
+  function startTimer(sec) {
     stopTimer();
-    timerLeft = TIMER;
+    timerLeft = sec || TIMER;
     timerId = setInterval(tick, 1000);
     drawTimer();
   }
@@ -471,7 +540,8 @@
     sampleCat = cat; sampleLast = q.id;
     $("#sCat").textContent = cat;
     $("#sPts").textContent = q.points;
-    $("#sText").textContent = q.question;
+    $("#sText").textContent = isWl(q) ? "مثال: " + parseWl(q).type + " — «" + parseWl(q).word + "»\nفي اللعب الحقيقي الكلمة تطلع بجوال الممثل فقط (يمسح الكيو آر) ويمثلها بدون كلام." : q.question;
+    $("#sText").style.whiteSpace = "pre-line";
     $("#sAnswer").textContent = q.answer;
     $("#sAnswer").classList.add("hidden");
     $("#sShow").classList.remove("hidden");
@@ -551,6 +621,13 @@
   });
 
   $("#revealBtn").addEventListener("click", reveal);
+  $("#wlReady").addEventListener("click", wlReady);
+  $("#wlPeek").addEventListener("click", () => {
+    const w = parseWl(current.q);
+    wlPeeking = !wlPeeking;
+    $("#qText").textContent = wlPeeking ? "الكلمة (للممثل فقط): " + w.word : wlInstructions(current.q);
+    $("#wlPeek").textContent = wlPeeking ? "اخفِ الكلمة" : "اظهر الكلمة للممثل (بدون غرفة)";
+  });
   $("#toggleTimer").addEventListener("click", toggleTimer);
   $("#closeQ").addEventListener("click", closeQ);
 

@@ -2,9 +2,9 @@
   "use strict";
 
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
-  const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
+  const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206v";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206w";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -26,7 +26,7 @@
     img.classList.add("hidden");
     img.style.display = "none";
   };
-  window.SINJIM_ROLE = params.get("role") === "judge" ? "judge" : "";
+  window.SINJIM_ROLE = params.get("role") === "judge" ? "judge" : (params.get("role") === "actor" ? "actor" : "");
 
   // ---------- شاشة الدخول ----------
   function normCode() {
@@ -260,7 +260,7 @@
 
     // نحمّل الألعاب بعد ما تجهز البيانات
     lastPushed = JSON.stringify(roomPayload());
-    if (view === "player") { await loadScript(window.SINJIM_ROLE === "judge" ? "judge.js" : "player.js"); return; }
+    if (view === "player") { await loadScript(window.SINJIM_ROLE === "judge" ? "judge.js" : (window.SINJIM_ROLE === "actor" ? "actor.js" : "player.js")); return; }
     await loadScript("game.js");
     await loadScript("indiv.js");
     await loadScript("list.js");
