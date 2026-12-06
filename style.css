@@ -472,4 +472,4 @@ body.tv .cat-info { display: none; }
   mask-image: linear-gradient(to bottom, transparent var(--eye-top), #000 var(--eye-top), #000 var(--eye-bot), transparent var(--eye-bot));
 }
 /* شريط الحواجب والعيون فقط (نفس المستوى لكل الأسئلة). عدّل الرقمين لو طلع الشريط عالي أو نازل */
-.qimg[src*="#eyes"]:not(.unmasked) { --eye-top: 31%; --eye-bot: 45%; }
+.qimg[src*="#eyes"]:not(.unmasked) { --eye-top: 32%; --eye-bot: 45%; }
