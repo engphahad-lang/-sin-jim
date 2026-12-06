@@ -55,6 +55,7 @@
     if (r.error) { const w = $("#lErr"); if (w) w.textContent = "ما قدر يقرأ الإجابات: " + r.error.message; return; }
     if (state.step === "wait") {
       judgeJoined = (r.data || []).length > 0;
+      const w = $("#lErr"); if (w) w.textContent = judgeJoined ? "" : "آخر فحص " + new Date().toLocaleTimeString("en-GB") + " — الحكم لسا ما دخل";
       if (judgeJoined && VIEW === "ctrl") { state.step = "play"; state.idx = 0; startDeadline(); save(); render(); }
       return;
     }

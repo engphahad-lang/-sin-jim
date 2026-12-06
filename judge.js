@@ -31,6 +31,7 @@
       { room: ROOM, qkey: qkey(s, "join"), player: "judge", choice: 0 },
       { onConflict: "room,qkey,player", ignoreDuplicates: true });
     if (!r.error) joinedGid = s.gid;
+    else { const w = document.getElementById("jdErr"); if (w) w.textContent = "ما انحفظ دخولك: " + r.error.message; }
   }
   async function refresh() {
     const s = load();
@@ -49,7 +50,7 @@
   function render() {
     const s = load();
     if (!s || s.step === "setup") { box.innerHTML = `<p class="pl-msg">استنوا المضيف يبدأ لعبة اللسته</p>`; return; }
-    if (s.step === "wait") { box.innerHTML = `<p class="pl-msg">تم دخولك كحكم ✅ استنوا تبدأ القائمة الأولى</p>`; join(s); return; }
+    if (s.step === "wait") { box.innerHTML = `<p class="pl-msg">تم دخولك كحكم ✅ استنوا تبدأ القائمة الأولى</p><p id="jdErr" class="warn"></p>`; join(s); return; }
     if (s.step === "done") { box.innerHTML = `<p class="pl-big">انتهت اللعبة 🏆</p><p class="pl-msg">شكراً يا حكم</p>`; return; }
 
     const q = s.lists[s.idx];
