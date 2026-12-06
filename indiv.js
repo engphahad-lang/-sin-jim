@@ -106,7 +106,7 @@
   const DIST = {};
   const CORR = {};   // نص مختصر للجواب الصح (عمود خامس اختياري)
   try {
-    fetch("data/distractors.txt?v=20261206w", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206v", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {

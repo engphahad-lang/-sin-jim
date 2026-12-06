@@ -442,6 +442,8 @@
   }
 
   window.onRemoteUpdate = function () {
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;   // لا نقاطع الكتابة في حقل اسم الفريق
     state = load() || newState();
     usedQ = loadHistory();
     syncModal();
