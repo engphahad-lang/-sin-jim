@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206w";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206x";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -218,7 +218,7 @@
     $("#mShareJudge").addEventListener("click", () => share(base + "&role=judge", "سين جيم — الحكم"));
     if (local) {
       ["#mShare", "#mShareJudge", "#modeIndiv", "#modeList"].forEach((q) => $(q).classList.add("hidden"));
-      $("#roomTag").textContent = "لعب محلي على هذا الجهاز · للمسابقة الفردية واللسته افتح غرفة من القائمة";
+      $("#roomTag").classList.add("hidden");
     }
     if (view !== "ctrl") { $("#mShare").classList.add("hidden"); $("#mShareJudge").classList.add("hidden"); }
     $("#mClose").addEventListener("click", () => menu.classList.add("hidden"));
