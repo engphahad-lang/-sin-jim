@@ -4,12 +4,13 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206m";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206n";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   // الافتراضي: لاعب. الحكم يفتح الرابط بـ view=ctrl (يحتاج تسجيل دخول)، والتلفزيون view=tv
-  const view = params.get("view") === "tv" ? "tv" : (params.get("view") === "ctrl" ? "ctrl" : "player");
+  const local = !code;   // بدون كود غرفة: لعب محلي على هذا الجهاز (مسابقة الفرق)
+  const view = local ? "ctrl" : (params.get("view") === "tv" ? "tv" : (params.get("view") === "ctrl" ? "ctrl" : "player"));
   window.SINJIM_VIEW = view;
   window.SINJIM_V = V;
   window.SINJIM_ROLE = params.get("role") === "judge" ? "judge" : "";
@@ -32,7 +33,6 @@
     go(c, "player");
   });
 
-  if (!code) { showJoin(); return; }
 
   // ---------- تحميل ملف السكربت ----------
   function loadScript(src) {
@@ -54,7 +54,7 @@
     const sb = window.supabase.createClient(cfg.url, cfg.key);
 
     // الحكم لازم يسجل دخول، وإلا يرجع لصفحة الدخول
-    if (view === "ctrl") {
+    if (view === "ctrl" && !local) {
       const s = await sb.auth.getSession();
       if (!(s.data && s.data.session)) {
         location.href = "admin.html?next=" + encodeURIComponent(location.pathname + location.search);
@@ -63,9 +63,12 @@
     }
 
     // الغرفة
-    const roomRes = await sb.from("rooms").select("data").eq("code", code);
-    if (roomRes.error) throw roomRes.error;
-    let row = roomRes.data && roomRes.data[0];
+    let row = local ? { data: {} } : null;
+    if (!local) {
+      const roomRes = await sb.from("rooms").select("data").eq("code", code);
+      if (roomRes.error) throw roomRes.error;
+      row = roomRes.data && roomRes.data[0];
+    }
     if (!row) {
       if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. افتح الجوال أولاً وأنشئ الغرفة.");
       const ins = await sb.from("rooms").insert({ code: code, data: {} });
@@ -110,7 +113,9 @@
       .map((r) => r.questions.category + "|" + r.questions.points + "|" + r.questions.question);
 
     // ---------- مخزن محلي مرتبط بالسيرفر ----------
+    const LK = "sinjim-local-";
     const cache = Object.assign({}, row.data || {});
+    if (local) ROOM_KEYS.forEach((k) => { try { const v = localStorage.getItem(LK + k); if (v != null) cache[k] = v; } catch (e) {} });
     cache[HISTORY_KEY] = JSON.stringify(history);
     let lastPushed = JSON.stringify(row.data || {});
     const knownUsed = new Set(history);
@@ -123,7 +128,7 @@
     }
 
     async function push() {
-      if (view !== "ctrl") return;             // التلفزيون واللاعبين يعرضون فقط
+      if (view !== "ctrl" || local) return;    // التلفزيون واللاعبين يعرضون فقط
       const payload = roomPayload();
       const s = JSON.stringify(payload);
       if (s === lastPushed) return;
@@ -166,16 +171,22 @@
       setItem(k, v) {
         cache[k] = String(v);
         if (k === HISTORY_KEY) { flushHistory(); return; }
-        if (ROOM_KEYS.indexOf(k) !== -1) schedulePush();
+        if (ROOM_KEYS.indexOf(k) !== -1) {
+          if (local) { try { localStorage.setItem(LK + k, String(v)); } catch (e) {} }
+          else schedulePush();
+        }
       },
       removeItem(k) {
         delete cache[k];
-        if (ROOM_KEYS.indexOf(k) !== -1) schedulePush();
+        if (ROOM_KEYS.indexOf(k) !== -1) {
+          if (local) { try { localStorage.removeItem(LK + k); } catch (e) {} }
+          else schedulePush();
+        }
       }
     };
 
     window.SinjimDB = sb;            // نفس الاتصال، يستخدمه جوال اللاعب والحكم للإجابات
-    window.SINJIM_CODE = code;
+    window.SINJIM_CODE = code;   // فاضي في اللعب المحلي
 
     // ---------- القائمة ----------
     const menu = $("#menu");
@@ -188,9 +199,14 @@
       try { await navigator.clipboard.writeText(url); alert("انسخ الرابط وأرسله: تم النسخ ✅\n" + url); }
       catch (e) { prompt("انسخ الرابط وأرسله:", url); }
     }
+    $("#mJoinCode").addEventListener("click", () => { menu.classList.add("hidden"); showJoin(); });
     const base = location.origin + location.pathname + "?room=" + code + "&view=player";
     $("#mShare").addEventListener("click", () => share(base, "سين جيم"));
     $("#mShareJudge").addEventListener("click", () => share(base + "&role=judge", "سين جيم — الحكم"));
+    if (local) {
+      ["#mShare", "#mShareJudge", "#modeIndiv", "#modeList"].forEach((q) => $(q).classList.add("hidden"));
+      $("#roomTag").textContent = "لعب محلي على هذا الجهاز · للمسابقة الفردية واللسته افتح غرفة من القائمة";
+    }
     if (view !== "ctrl") { $("#mShare").classList.add("hidden"); $("#mShareJudge").classList.add("hidden"); }
     $("#mClose").addEventListener("click", () => menu.classList.add("hidden"));
     $("#mExit").addEventListener("click", () => { location.href = location.pathname; });
@@ -216,14 +232,14 @@
       });
       if (typeof window.onRemoteUpdate === "function") window.onRemoteUpdate();
     }
-    sb.channel("room-" + code)
+    if (!local) sb.channel("room-" + code)
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "rooms", filter: "code=eq." + code },
         (payload) => applyRemote((payload.new && payload.new.data) || {}))
       .subscribe();
 
     // ---------- تجهيز الشاشة ----------
-    $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : (view === "player" ? " · لاعب" : " · حكم"));
+    if (!local) $("#roomTag").textContent = "الغرفة " + code + (view === "tv" ? " · تلفزيون" : (view === "player" ? " · لاعب" : " · حكم"));
     if (view === "tv") document.body.classList.add("tv");
     document.addEventListener("keydown", (e) => {
       if (view === "tv") e.stopImmediatePropagation();

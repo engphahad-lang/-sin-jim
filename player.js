@@ -49,7 +49,7 @@
   function render() {
     const state = loadState();
     if (!state || !state.players || !state.players.length) {
-      box.innerHTML = msg("الحكم لسا ما بدأ المسابقة. استنوا شوي.");
+      box.innerHTML = msg("المضيف لسا ما بدأ المسابقة. استنوا شوي.");
       return;
     }
     const i = playerIndex(state);
