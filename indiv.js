@@ -106,7 +106,7 @@
   const DIST = {};
   const CORR = {};   // نص مختصر للجواب الصح (عمود خامس اختياري)
   try {
-    fetch("data/distractors.txt?v=20261206z", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206w", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {
@@ -594,7 +594,12 @@
     if (typeof prevRemote === "function") prevRemote();
     const m = readMode();
     if (m !== document.body.dataset.mode) { setMode(m); return; }
-    if (m === "indiv") { state = load() || newState(); render(); }
+    if (m === "indiv") {
+      // لا نعيد الرسم وأنت تكتب في حقل (وإلا يطلع المؤشر من الحقل بعد كل حرف)
+      const ae = document.activeElement;
+      if (ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
+      state = load() || newState(); render();
+    }
   };
 
   // ---------- البداية ----------
