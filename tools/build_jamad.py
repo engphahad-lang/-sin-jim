@@ -27,8 +27,19 @@ def pick(w, rare):
     c = ([i for i in strong if w[i] in RARE] if rare else []) or strong or idx
     return random.choice(c)
 def item(typ, w, rare):
-    i = pick(w, rare)
-    return dict(typ=typ, word=w, i=i, letter=w[i])
+    if typ != "بلاد":
+        i = pick(w, rare)
+        return dict(typ=typ, word=w, idxs=[i], letters=[w[i]])
+    # الدولة: نشيل أكثر من حرف حسب طول الاسم (بدون «ال»)، ونفضّل حروف غير متجاورة وغير ضعيفة
+    n = len(w) - (2 if w.startswith("ال") else 0)
+    k = 1 if n <= 3 else 2 if n <= 5 else 3
+    start = 2 if w.startswith("ال") else 1
+    for _ in range(200):
+        c = sorted(random.sample(range(start, len(w)), k))
+        if all(w[i] not in WEAK for i in c) and all(b - a > 1 for a, b in zip(c, c[1:])): break
+    else:
+        c = sorted(random.sample(range(start, len(w)), k))
+    return dict(typ=typ, word=w, idxs=c, letters=[w[i] for i in c])
 rows = []
 # ٢٠٠: كلمة وحدة (سهلة)
 for typ in TYPES:
@@ -61,7 +72,7 @@ def combos(n_rows, pts, tier_idx, count, must=None, rare=False):
 combos(2, 400, 1, 70)
 combos(3, 600, 2, 50, must="بلاد", rare=True)
 for r in rows:
-    k = len(r["items"]); L = [x["letter"] for x in r["items"]]
+    L = [ch for x in r["items"] for ch in x["letters"]]; k = len(L)
     if k == 1:
         others = [c for c in ALL if c != L[0]]; random.shuffle(others)
         r["wrong"] = others[:3]; r["ans"] = L[0]
@@ -83,7 +94,7 @@ def html(r):
     H = {1: 360, 2: 420, 3: 520}[nr]
     rws = ""
     for x in its:
-        tiles = "".join(f'<div class="t {"b" if k == x["i"] else ""}">{"" if k == x["i"] else ch}</div>' for k, ch in enumerate(x["word"]))
+        tiles = "".join(f'<div class="t {"b" if k in x["idxs"] else ""}">{"" if k in x["idxs"] else ch}</div>' for k, ch in enumerate(x["word"]))
         rws += f'<div class="r"><div class="pill">{"دولة" if x["typ"] == "بلاد" else x["typ"]}</div><div class="row">{tiles}</div></div>'
     return f'''<html><body style="margin:0"><style>
 *{{box-sizing:border-box}}
@@ -101,8 +112,12 @@ with sync_playwright() as p:
         pg.set_content(html(r)); pg.screenshot(path=str(out / f"jamad-{k:03d}.jpg"), type="jpeg", quality=82, full_page=True)
         r["k"] = k
     b.close()
-QT = {1: "ما الحرف الناقص؟", 2: "ما الحرفان الناقصان؟ (من الأعلى للأسفل)", 3: "ما الحروف الناقصة؟ (من الأعلى للأسفل)"}
-for r in rows: r["q"] = QT[len(r["items"])] + invis(r["k"])
+def qtext(r):
+    tot = sum(len(x["letters"]) for x in r["items"]); nr = len(r["items"])
+    if tot == 1: return "ما الحرف الناقص؟"
+    if nr == 1: return ("ما الحرفان الناقصان؟" if tot == 2 else "ما الحروف الناقصة؟") + " (من اليمين لليسار)"
+    return "ما الحروف الناقصة؟ (من الأعلى للأسفل، ومن اليمين لليسار)"
+for r in rows: r["q"] = qtext(r) + invis(r["k"])
 sql = [f"-- فئة «{CAT}» ({len(rows)} سؤال): كلمة ناقصة حرف — {dict(collections.Counter(r['pts'] for r in rows))}",
        f"insert into public.categories (name, sort_order) values ('{CAT}', 21) on conflict (name) do nothing;",
        f"delete from public.questions where category = '{CAT}';",

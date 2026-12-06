@@ -105,7 +105,7 @@
   // الخيارات الخاطئة المكتوبة: سطر لكل سؤال: نص السؤال TAB خاطئ1 TAB خاطئ2 TAB خاطئ3
   const DIST = {};
   try {
-    fetch("data/distractors.txt?v=20261206u", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261206v", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {
