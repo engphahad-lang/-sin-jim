@@ -52,7 +52,7 @@
     if (!db || !state.gid || state.step === "setup") return;
     const k = state.step === "wait" ? qkey("join") : qkey(state.idx);
     const r = await db.from("answers").select("player,choice").eq("room", ROOM()).eq("qkey", k);
-    if (r.error) return;
+    if (r.error) { const w = $("#lErr"); if (w) w.textContent = "ما قدر يقرأ الإجابات: " + r.error.message; return; }
     if (state.step === "wait") {
       judgeJoined = (r.data || []).length > 0;
       if (judgeJoined && VIEW === "ctrl") { state.step = "play"; state.idx = 0; startDeadline(); save(); render(); }
@@ -220,6 +220,7 @@
           <p class="ind-sub">اختاروا شخص محايد يكون الحكم. يمسح الكود بجواله ويختار الإجابات الصحيحة وينسبها للفريق اللي قالها.</p>
           <div id="lQR" class="qr big"></div>
           <b class="ans-code">${esc(ROOM() || "")}</b>
+          <p id="lErr" class="warn"></p>
           <p class="ind-sub">أول ما يدخل الحكم تبدأ أول قائمة تلقائياً</p>
           ${ctrl ? `<button class="ghost small" data-act="nojudge">بدون حكم (أنا أتحكم يدوياً)</button>` : ""}
         </div>`;

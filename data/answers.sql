@@ -20,3 +20,8 @@ drop policy if exists "answers insert" on public.answers;
 create policy "answers insert" on public.answers for insert to anon with check (true);
 
 alter publication supabase_realtime add table public.answers;
+
+-- شاشة الحكم/المضيف (مسجّل دخول = authenticated) تحتاج تقرأ الإجابات
+grant select on public.answers to authenticated;
+drop policy if exists "answers read auth" on public.answers;
+create policy "answers read auth" on public.answers for select to authenticated using (true);
