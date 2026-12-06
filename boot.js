@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261206n";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261206o";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -13,6 +13,19 @@
   const view = local ? "ctrl" : (params.get("view") === "tv" ? "tv" : (params.get("view") === "ctrl" ? "ctrl" : "player"));
   window.SINJIM_VIEW = view;
   window.SINJIM_V = V;
+  // صور اللاعبين: إذا فشل التحميل المباشر (حماية الموقع من الربط) نجرب عبر وسيط صور، وإلا نخفي الصورة
+  window.imgFallback = function (img) {
+    const src = img.getAttribute("src") || "";
+    if (!img.dataset.tried && src.indexOf("media.api-sports.io") !== -1) {
+      img.dataset.tried = "1";
+      const frag = src.indexOf("#") >= 0 ? src.slice(src.indexOf("#")) : "";
+      img.removeAttribute("referrerpolicy");
+      img.src = "https://wsrv.nl/?url=" + encodeURIComponent(src.split("#")[0]) + frag;
+      return;
+    }
+    img.classList.add("hidden");
+    img.style.display = "none";
+  };
   window.SINJIM_ROLE = params.get("role") === "judge" ? "judge" : "";
 
   // ---------- شاشة الدخول ----------

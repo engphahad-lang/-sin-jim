@@ -22,8 +22,8 @@ need = 200 - len(chosen)
 chosen += by[600][:need]
 # نص السؤال (فريد لكل نقاط)
 seen, final = set(), []
-for r in chosen:
-    t = f"من صاحب هذه العيون؟ (يلعب في {r['club']}، رقم القميص {r['num']})"
+for k, r in enumerate(chosen, 1):
+    t = f"من هذا اللاعب؟ ({k})"   # الرقم فقط عشان يكون نص السؤال فريداً، بدون أي تلميح
     if (r["pts"], t) in seen: continue
     seen.add((r["pts"], t)); r["text"] = t; final.append(r)
 pool = collections.defaultdict(list)
@@ -42,7 +42,7 @@ sql = ["-- فئة «عيون اللاعب»: صور اللاعبين (تُحمَ
        "insert into public.questions (category, points, question, answer, image_url) values"]
 sql.append(",\n".join(f"  ('عيون اللاعب', {r['pts']}, $q${r['text']}$q$, $q${r['name']}$q$, 'https://media.api-sports.io/football/players/{r['id']}.png#eyes{ {200:1,400:2,600:3}[r['pts']] }')" for r in final) + ";")
 (root / "data/players.sql").write_text("\n".join(sql) + "\n", encoding="utf-8")
-dl = [l for l in (root / "data/distractors.txt").read_text(encoding="utf-8").splitlines() if not l.startswith(("من هذا اللاعب؟ (يلعب في", "من صاحب هذه العيون؟ (يلعب في"))]
+dl = [l for l in (root / "data/distractors.txt").read_text(encoding="utf-8").splitlines() if not l.startswith(("من هذا اللاعب؟ (", "من صاحب هذه العيون؟ (يلعب في", "من هذا اللاعب؟ (يلعب في"))]
 dl += ["\t".join([r["text"]] + r["wrong"]) for r in final]
 (root / "data/distractors.txt").write_text("\n".join(dl) + "\n", encoding="utf-8")
 print(len(final), collections.Counter(r["pts"] for r in final))

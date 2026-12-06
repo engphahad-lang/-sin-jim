@@ -253,7 +253,7 @@
     const img = $("#qImg");
     if (q.image) {
       img.referrerPolicy = "no-referrer";
-      img.onerror = () => img.classList.add("hidden");
+      img.dataset.tried = ""; img.style.display = ""; img.onerror = () => window.imgFallback(img);
       img.classList.remove("unmasked");
       img.src = q.image;
       img.classList.remove("hidden");
@@ -476,7 +476,7 @@
     $("#sAnswer").classList.add("hidden");
     $("#sShow").classList.remove("hidden");
     const img = $("#sImg");
-    if (q.image) { img.classList.remove("unmasked"); img.src = q.image; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
+    if (q.image) { img.classList.remove("unmasked"); img.dataset.tried = ""; img.style.display = ""; img.referrerPolicy = "no-referrer"; img.onerror = () => window.imgFallback(img); img.src = q.image; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
     $("#sampleModal").classList.remove("hidden");
   }
   $("#sShow").addEventListener("click", () => { $("#sImg").classList.add("unmasked"); $("#sAnswer").classList.remove("hidden"); $("#sShow").classList.add("hidden"); });
