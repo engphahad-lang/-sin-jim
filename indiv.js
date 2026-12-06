@@ -145,7 +145,7 @@
       if (!picks.includes(c.s)) picks.push(c.s);
     }
     const opts = shuffle([correct, ...picks]);
-    return { opts, ci: opts.indexOf(correct), q: q.question, c: q.category, p: q.points };
+    return { opts, ci: opts.indexOf(correct), q: q.question, c: q.category, p: q.points, img: q.image || "" };
   }
   function qsFor(i) {
     state.qs = state.qs || [];
@@ -444,6 +444,7 @@
             <button id="iTimerBtn" class="ghost small" data-act="timer">⏸</button>
             <span id="iTimer" class="timer">${timerLeft}</span>
           </div>` : ""}
+        ${qs.img ? `<img class="qimg" src="${esc(qs.img)}" alt="">` : ""}
         <p class="qtext">${esc(q.question)}</p>
         <div class="opt-list">${opts}</div>
         ${qr}
