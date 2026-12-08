@@ -144,8 +144,8 @@
     if (r.error) {
       delete picks[k];
       try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); } catch (err) {}
-      box.insertAdjacentHTML("afterbegin", msg("ما انحفظ جوابك، جرّب مرة ثانية"));
       render();
+      box.insertAdjacentHTML("afterbegin", msg("ما انحفظ جوابك، جرّب مرة ثانية (" + (r.error.message || r.error.code || "خطأ") + ")"));
     }
   });
 

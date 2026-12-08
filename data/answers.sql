@@ -25,3 +25,8 @@ alter publication supabase_realtime add table public.answers;
 grant select on public.answers to authenticated;
 drop policy if exists "answers read auth" on public.answers;
 create policy "answers read auth" on public.answers for select to authenticated using (true);
+
+-- لو كان الجوال مسجّل دخول أدمن، يكتب الإجابة كـ authenticated: نسمح له بالكتابة كمان
+grant insert on public.answers to authenticated;
+drop policy if exists "answers insert auth" on public.answers;
+create policy "answers insert auth" on public.answers for insert to authenticated with check (true);
