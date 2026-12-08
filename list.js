@@ -18,7 +18,7 @@
   const ROOM = () => window.SINJIM_CODE;
 
   function newState() {
-    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [], adj: [0, 0] };
+    return { step: "setup", names: ["الفريق الأول", "الفريق الثاني"], cats: null, gid: null, lists: [], idx: 0, res: {}, manual: {}, showAll: {}, deadline: 0, noJudge: false, turn: 0, seen: [], adj: [0, 0] };
   }
   function load() {
     try { const s = JSON.parse(SinjimStore.getItem(KEY)); return s && s.step ? s : null; } catch (e) { return null; }
@@ -105,11 +105,27 @@
 
   // ---------- التدفق ----------
   function startDeadline() { state.deadline = Date.now() + TIMER * 1000; }
+  const allCats = () => Array.from(new Set(bank.map((l) => l.cat || "عام")));
+  const chosenCats = () => (Array.isArray(state.cats) && state.cats.length ? state.cats : allCats());
   function setup() {
+    const cats = new Set(chosenCats());
+    const inCat = bank.filter((l) => cats.has(l.cat || "عام"));
     const used = new Set(usedIds());
-    let pool = bank.filter((l) => !used.has(l.id));
-    if (pool.length < ROUNDS) { pool = bank.slice(); try { SinjimStore.setItem(USED_KEY, "[]"); } catch (e) {} }
-    return shuffle(pool).slice(0, ROUNDS);
+    let pool = inCat.filter((l) => !used.has(l.id));
+    if (pool.length < ROUNDS) {
+      // خلصت قوائم هالفئات: نعيدها من جديد (بدون مسح باقي الفئات)
+      pool = inCat.slice();
+      try { SinjimStore.setItem(USED_KEY, JSON.stringify(usedIds().filter((id) => !inCat.some((l) => l.id === id)))); } catch (e) {}
+    }
+    // توزيع متنوّع: نسحب بالدور من الفئات المختارة بدل ما تطلع كلها من فئة وحدة
+    const by = {};
+    shuffle(pool).forEach((l) => { (by[l.cat || "عام"] = by[l.cat || "عام"] || []).push(l); });
+    const keys = shuffle(Object.keys(by));
+    const out = [];
+    while (out.length < ROUNDS && keys.some((k) => by[k].length)) {
+      for (const k of keys) { if (by[k].length && out.length < ROUNDS) out.push(by[k].shift()); }
+    }
+    return shuffle(out);
   }
   function startGame() {
     const lists = setup();
@@ -247,7 +263,11 @@
             <label>الفريق الأول <input id="lN1" maxlength="20" value="${esc(state.names[0])}"></label>
             <label>الفريق الثاني <input id="lN2" maxlength="20" value="${esc(state.names[1])}"></label>
           </div>
-          <p class="ind-sub">متوفر ${bank.length} قائمة</p>
+          <p class="ind-sub">اختاروا الفئات اللي تبونها (${chosenCats().length} من ${allCats().length})</p>
+          <div class="l-cats">${allCats().map((c) => {
+            const n = bank.filter((l) => (l.cat || "عام") === c).length;
+            return `<button class="l-cat ${chosenCats().includes(c) ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}<small>${n}</small></button>`;
+          }).join("")}</div>
           <button class="primary" data-act="start" ${bank.length ? "" : "disabled"}>ابدأ — اعرض كود الحكم</button>` : ""}
         </div>`;
     } else if (state.step === "wait") {
@@ -318,6 +338,13 @@
       save(); drawScores();
       return;
     }
+    const ct = e.target.closest("[data-cat]");
+    if (ct && VIEW === "ctrl" && state.step === "setup") {
+      const cur = chosenCats().slice(), c = ct.dataset.cat, i = cur.indexOf(c);
+      if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); } else cur.push(c);
+      state.cats = cur; save(); render();
+      return;
+    }
     const b = e.target.closest("[data-act]");
     if (!b || b.disabled || VIEW !== "ctrl") return;
     const a = b.dataset.act;
@@ -335,7 +362,7 @@
     save();
   });
   function reset() {
-    state = { ...newState(), names: state.names };
+    state = { ...newState(), names: state.names, cats: state.cats };
     rows = []; save(); render();
   }
   window.listReset = reset;
