@@ -19,7 +19,10 @@ create policy "answers read" on public.answers for select to anon using (true);
 drop policy if exists "answers insert" on public.answers;
 create policy "answers insert" on public.answers for insert to anon with check (true);
 
-alter publication supabase_realtime add table public.answers;
+do $$ begin
+  alter publication supabase_realtime add table public.answers;
+exception when duplicate_object then null;
+end $$;
 
 -- شاشة الحكم/المضيف (مسجّل دخول = authenticated) تحتاج تقرأ الإجابات
 grant select on public.answers to authenticated;
