@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>سين جيم</title>
-  <link rel="stylesheet" href="style.css?v=20261208b">
-  <link rel="stylesheet" href="indiv.css?v=20261208b">
+  <link rel="stylesheet" href="style.css?v=20261208c">
+  <link rel="stylesheet" href="indiv.css?v=20261208c">
 </head>
 <body>
   <header class="top">
@@ -110,6 +110,7 @@
       <button id="mShare" class="primary">📤 مشاركة رابط اللعب مع الأصدقاء</button>
       <button id="mShareJudge" class="ghost">📤 مشاركة رابط الحكم (اللسته)</button>
       <button id="mNew" class="primary">لعبة جديدة</button>
+      <button id="mNewRoom" class="primary">🆕 إنشاء غرفة جديدة وأخذ كود (فردي / اللسته)</button>
       <button id="mJoinCode" class="ghost">دخول غرفة بكود (فردي / اللسته)</button>
       <button id="mExit" class="ghost">خروج (شاشة الدخول)</button>
       <p class="credit menu-credit">بيانات تشكيلات الأندية وأرقام اللاعبين (فئتا «تشكيلات» و«رقم اللاعب»): <a href="https://github.com/statsbomb/open-data" target="_blank" rel="noopener">StatsBomb Open Data</a> · مسارات اللاعبين (فئة «مسيرة لاعب»): <a href="https://ar.wikipedia.org" target="_blank" rel="noopener">ويكيبيديا</a> (CC BY-SA) · شعارات الأندية: <a href="https://github.com/luukhopman/football-logos" target="_blank" rel="noopener">football-logos</a> (حقوقها لأنديتها)</p>
@@ -125,13 +126,14 @@
       <input id="joinCode" class="join-code" maxlength="8" placeholder="ABCD" autocomplete="off" autocapitalize="characters">
       <div class="join-btns">
         <button id="joinPlay" class="primary">دخول اللعب</button>
+        <button id="joinNew" class="ghost">🆕 إنشاء غرفة جديدة (أنا المضيف) وأخذ كود</button>
       </div>
       <p id="joinMsg" class="warn"></p>
     </div>
   </div>
 
-  <script src="config.js?v=20261208b"></script>
+  <script src="config.js?v=20261208c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="boot.js?v=20261208b"></script>
+  <script src="boot.js?v=20261208c"></script>
 </body>
 </html>
