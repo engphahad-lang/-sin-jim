@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261208d";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261208e";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -36,18 +36,19 @@
     location.href = location.pathname + "?room=" + encodeURIComponent(c) + (v ? "&view=" + v : "");
   }
   // إنشاء غرفة جديدة بكود عشوائي (أنت المضيف/الحكم) — تفتح فيها مسابقة الفردي واللسته
-  function newRoom() {
+  function newRoom(mode) {
     const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let c = normCode();   // لو كتبت كود في الخانة نستخدمه، وإلا نسوي واحد عشوائي
     if (c.length < 4) { c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; }
-    go(c, "");
+    const m = typeof mode === "string" ? mode : "";
+    location.href = location.pathname + "?room=" + encodeURIComponent(c) + "&view=ctrl" + (m ? "&mode=" + m : "");
   }
   function showJoin(msg) {
     $("#join").classList.remove("hidden");
     $("#joinMsg").textContent = msg || "";
     $("#joinCode").value = code;
   }
-  $("#joinNew").addEventListener("click", newRoom);
+  $("#joinNew").addEventListener("click", () => newRoom());
   $("#joinPlay").addEventListener("click", () => {
     const c = normCode();
     if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
@@ -221,13 +222,17 @@
       catch (e) { prompt("انسخ الرابط وأرسله:", url); }
     }
     $("#mJoinCode").addEventListener("click", () => { menu.classList.add("hidden"); showJoin(); });
-    $("#mNewRoom").addEventListener("click", newRoom);
+    $("#mNewRoom").addEventListener("click", () => newRoom());
     if (!local) $("#mNewRoom").classList.add("hidden");
     const base = location.origin + location.pathname + "?room=" + code + "&view=player";
     $("#mShare").addEventListener("click", () => share(base, "سين جيم"));
     $("#mShareJudge").addEventListener("click", () => share(base + "&role=judge", "سين جيم — الحكم"));
     if (local) {
-      ["#mShare", "#mShareJudge", "#modeIndiv", "#modeList"].forEach((q) => $(q).classList.add("hidden"));
+      ["#mShare", "#mShareJudge"].forEach((q) => $(q).classList.add("hidden"));
+      // في اللعب المحلي: الضغط على «فردية» أو «اللسته» يفتح لك غرفة جديدة بكود تلقائياً
+      [["#modeIndiv", "indiv"], ["#modeList", "list"]].forEach(([q, m]) => {
+        $(q).addEventListener("click", (e) => { e.stopImmediatePropagation(); newRoom(m); });
+      });
       $("#roomTag").classList.add("hidden");
     }
     if (view !== "ctrl") { $("#mShare").classList.add("hidden"); $("#mShareJudge").classList.add("hidden"); }
@@ -271,6 +276,11 @@
     // نحمّل الألعاب بعد ما تجهز البيانات
     lastPushed = JSON.stringify(roomPayload());
     if (view === "player") { await loadScript(window.SINJIM_ROLE === "judge" ? "judge.js" : (window.SINJIM_ROLE === "actor" ? "actor.js" : "player.js")); return; }
+    const wantMode = params.get("mode");
+    if (view === "ctrl" && !local && (wantMode === "indiv" || wantMode === "list")) {
+      try { window.SinjimStore.setItem("sinjim-mode", wantMode); } catch (e) {}
+      try { history.replaceState(null, "", location.pathname + "?room=" + code + "&view=ctrl"); } catch (e) {}
+    }
     await loadScript("game.js");
     await loadScript("indiv.js");
     await loadScript("list.js");
