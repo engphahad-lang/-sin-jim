@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261208f";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261208g";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -234,6 +234,13 @@
     }
     if (view !== "ctrl") { $("#mShare").classList.add("hidden"); $("#mShareJudge").classList.add("hidden"); }
     $("#mClose").addEventListener("click", () => menu.classList.add("hidden"));
+    // انسحاب: يوقف المسابقة الحالية (فرق / فردي / لسته) ويرجعك للصفحة الرئيسية تلعب من جديد
+    $("#btnQuit").addEventListener("click", () => {
+      if (!confirm("تبي تنسحب من المسابقة وترجع للصفحة الرئيسية؟ ما راح تنحفظ النتيجة الحالية.")) return;
+      ROOM_KEYS.forEach((k) => { try { localStorage.removeItem(LK + k); } catch (e) {} });
+      location.href = location.pathname;
+    });
+    if (view !== "ctrl") $("#btnQuit").classList.add("hidden");
     $("#mExit").addEventListener("click", () => { location.href = location.pathname; });
     $("#mNew").addEventListener("click", () => {
       if (!confirm("تبي تبدأ لعبة جديدة؟ النتيجة الحالية بتنمسح.")) return;
