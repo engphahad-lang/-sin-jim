@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261208e";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261208f";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -48,7 +48,6 @@
     $("#joinMsg").textContent = msg || "";
     $("#joinCode").value = code;
   }
-  $("#joinNew").addEventListener("click", () => newRoom());
   $("#joinPlay").addEventListener("click", () => {
     const c = normCode();
     if (c.length < 4) { $("#joinMsg").textContent = "الكود لازم يكون 4 حروف أو أرقام على الأقل"; return; }
@@ -92,7 +91,7 @@
       row = roomRes.data && roomRes.data[0];
     }
     if (!row) {
-      if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. إذا أنت المضيف اضغط «إنشاء غرفة جديدة» (بنفس الكود)، وإذا أنت لاعب اطلب الكود الصحيح من المضيف.");
+      if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. اطلب الكود الصحيح من المضيف. (المضيف: افتح الرابط الرئيسي بدون كود واضغط «مسابقة فردية» أو «اللسته».)");
       const ins = await sb.from("rooms").insert({ code: code, data: {} });
       if (ins.error) throw ins.error;
       row = { data: {} };
@@ -222,8 +221,6 @@
       catch (e) { prompt("انسخ الرابط وأرسله:", url); }
     }
     $("#mJoinCode").addEventListener("click", () => { menu.classList.add("hidden"); showJoin(); });
-    $("#mNewRoom").addEventListener("click", () => newRoom());
-    if (!local) $("#mNewRoom").classList.add("hidden");
     const base = location.origin + location.pathname + "?room=" + code + "&view=player";
     $("#mShare").addEventListener("click", () => share(base, "سين جيم"));
     $("#mShareJudge").addEventListener("click", () => share(base + "&role=judge", "سين جيم — الحكم"));
