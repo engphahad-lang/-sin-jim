@@ -4,7 +4,7 @@
   const HISTORY_KEY = "sinjim-history-v1";   // الأسئلة المستخدمة (مشتركة بين كل الغرف)
   const ROOM_KEYS = ["sinjim-state-v2", "sinjim-indiv-v1", "sinjim-list-v1", "sinjim-word-v1", "sinjim-mode"]; // تنحفظ داخل الغرفة
 
-  const V = "20261208c";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
+  const V = "20261208d";                            // رقم النسخة: يمنع المتصفح من استخدام ملفات قديمة
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const code = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -38,8 +38,8 @@
   // إنشاء غرفة جديدة بكود عشوائي (أنت المضيف/الحكم) — تفتح فيها مسابقة الفردي واللسته
   function newRoom() {
     const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let c = "";
-    for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
+    let c = normCode();   // لو كتبت كود في الخانة نستخدمه، وإلا نسوي واحد عشوائي
+    if (c.length < 4) { c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; }
     go(c, "");
   }
   function showJoin(msg) {
@@ -91,7 +91,7 @@
       row = roomRes.data && roomRes.data[0];
     }
     if (!row) {
-      if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. افتح الجوال أولاً وأنشئ الغرفة.");
+      if (view !== "ctrl") throw new Error("ما فيه غرفة بهذا الكود. إذا أنت المضيف اضغط «إنشاء غرفة جديدة» (بنفس الكود)، وإذا أنت لاعب اطلب الكود الصحيح من المضيف.");
       const ins = await sb.from("rooms").insert({ code: code, data: {} });
       if (ins.error) throw ins.error;
       row = { data: {} };
