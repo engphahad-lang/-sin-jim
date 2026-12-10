@@ -264,7 +264,7 @@
             <label>الفريق الثاني <input id="lN2" maxlength="20" value="${esc(state.names[1])}"></label>
           </div>
           <p class="ind-sub">اختاروا الفئات اللي تبونها (${chosenCats().length} من ${allCats().length})</p>
-          <div class="l-cats">${allCats().map((c) => {
+          <div class="l-cats"><button class="l-cat ${chosenCats().length >= allCats().length ? "on" : ""}" data-cat="__all">الكل</button>${allCats().map((c) => {
             const n = bank.filter((l) => (l.cat || "عام") === c).length;
             return `<button class="l-cat ${chosenCats().includes(c) ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}<small>${n}</small></button>`;
           }).join("")}</div>
@@ -340,8 +340,14 @@
     }
     const ct = e.target.closest("[data-cat]");
     if (ct && VIEW === "ctrl" && state.step === "setup") {
-      const cur = chosenCats().slice(), c = ct.dataset.cat, i = cur.indexOf(c);
-      if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); } else cur.push(c);
+      const c = ct.dataset.cat;
+      let cur;
+      if (c === "__all") cur = allCats();
+      else if (!Array.isArray(state.cats) || state.cats.length >= allCats().length) cur = [c]; // أول نقرة: فئة وحدة بس
+      else {
+        cur = state.cats.slice(); const i = cur.indexOf(c);
+        if (i >= 0) { if (cur.length > 1) cur.splice(i, 1); } else cur.push(c);
+      }
       state.cats = cur; save(); render();
       return;
     }
