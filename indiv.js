@@ -108,7 +108,7 @@
   const DIST = {};
   const CORR = {};   // نص مختصر للجواب الصح (عمود خامس اختياري)
   try {
-    fetch("data/distractors.txt?v=20261210b", { cache: "no-cache" })
+    fetch("data/distractors.txt?v=20261218a", { cache: "no-cache" })
       .then((r) => (r.ok ? r.text() : ""))
       .then((t) => {
         t.split("\n").forEach((line) => {
@@ -190,7 +190,7 @@
       if (!qrScriptAdded) {
         qrScriptAdded = true;
         const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.src = "qrcode.min.js?v=1";
         s.onload = () => { qrScriptAdded = false; drawQR(); };
         document.body.appendChild(s);
       }

@@ -281,7 +281,7 @@
       if (!wlQrAdded) {
         wlQrAdded = true;
         const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.src = "qrcode.min.js?v=1";
         s.onload = () => { wlQrAdded = false; drawWlQR(); };
         document.body.appendChild(s);
       }
@@ -307,6 +307,7 @@
     wlPeeking = false;
     const local = !window.SINJIM_CODE;
     $("#wlPeek").classList.toggle("hidden", !(local && ctrl));
+    $("#wlRoom").classList.toggle("hidden", !(local && ctrl));
     $("#wlPeek").textContent = "اظهر الكلمة للممثل (بدون غرفة)";
     $("#wlReady").classList.toggle("hidden", !ctrl);
     $("#wlReady").disabled = false;
@@ -646,6 +647,7 @@
 
   $("#revealBtn").addEventListener("click", reveal);
   $("#wlReady").addEventListener("click", wlReady);
+  $("#wlRoom").addEventListener("click", () => { if (window.SinjimNewRoom) window.SinjimNewRoom(); });
   $("#wlPeek").addEventListener("click", () => {
     const w = parseWl(current.q);
     wlPeeking = !wlPeeking;

@@ -164,7 +164,7 @@
       if (!qrAdded) {
         qrAdded = true;
         const s = document.createElement("script");
-        s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        s.src = "qrcode.min.js?v=1";
         s.onload = () => { qrAdded = false; drawQR(); };
         document.body.appendChild(s);
       }
